@@ -537,3 +537,203 @@ const ownRender=render;
 render=function(){ownRender();const n=document.getElementById('note');if(tab==='more')document.querySelectorAll('#view [data-a=backup],#view [data-a=restore]').forEach(b=>b.remove())};
 render();
 </script>
+<script>
+(()=>{
+const MEALS=[
+['Strength','Chicken and rice bowl','25 min','Chicken breast, rice, broccoli, soy sauce, garlic, oil','Cook the rice. Fry sliced chicken with garlic until cooked through with no pink. Add broccoli and soy sauce. Serve over the rice.'],
+['Strength','Beef and bean chilli','35 min','Lean beef mince, kidney beans, chopped tomatoes, onion, chilli powder, rice','Soften the onion, brown the mince, then add spice, tomatoes and beans. Simmer for 20 minutes and serve with rice.'],
+['Strength','Greek yoghurt oat pot','5 min, then overnight','Greek yoghurt, oats, milk, berries, nuts or seeds','Mix yoghurt, oats and milk. Chill overnight and top with berries and nuts.'],
+['Running','Tuna tomato pasta','20 min','Pasta, tinned tuna, chopped tomatoes, spinach, garlic','Cook the pasta. Warm garlic and tomatoes, add tuna and spinach, then toss together.'],
+['Running','Banana protein pancakes','15 min','Eggs, banana, oats, Greek yoghurt','Blend eggs, banana and oats. Cook small pancakes on both sides until set. Top with yoghurt.'],
+['Running','Salmon, potatoes and greens','30 min','Salmon fillet, baby potatoes, green beans, lemon','Boil the potatoes. Bake the salmon at 200C for about 15 minutes until cooked through. Steam the beans and add lemon.'],
+['Everyday','Egg and cheese wrap','10 min','Eggs, wholemeal wrap, cheese, spinach, tomato','Scramble the eggs until set, add spinach and cheese, and fold into the wrap with tomato.'],
+['Everyday','Lentil and vegetable soup','35 min','Red lentils, carrot, onion, celery, stock, cumin','Soften the vegetables, add lentils, stock and cumin, and simmer for 20 to 25 minutes.'],
+['Everyday','Tofu stir fry','20 min','Firm tofu, noodles, mixed vegetables, soy sauce, ginger','Brown the tofu, add vegetables and ginger, then toss with cooked noodles and soy sauce.']];
+window.MEALS=MEALS;
+const GOALS={Strength:'Build strength',Running:'Fuel running',Everyday:'Everyday eating'};
+views.meals=()=>{const g=GOALS[data.mealGoal]?data.mealGoal:'Strength';
+ return`<div class="card" style="margin-top:46px"><p class="soft">Choose your goal</p><div class="row small">${Object.entries(GOALS).map(([k,t])=>btn(`data-meal="${k}"`,t,g===k)).join('')}</div></div>`+MEALS.filter(m=>m[0]===g).map(m=>`<details class="card"><summary><strong>${m[1]}</strong><br><span class="soft">${m[2]}</span></summary><p><b>You need:</b> ${m[3]}</p><p><b>Method:</b> ${m[4]}</p></details>`).join('')+'<p class="soft">General meal ideas, not a diet plan. Check labels for allergens. For allergies, medical conditions or worries about food, speak to a doctor or dietitian.</p>'};
+const r=render;render=function(){r();if(tab==='meals'){document.getElementById('title').textContent='Meals';document.querySelector('nav [data-tab=more]')?.setAttribute('aria-pressed','true')}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-meal]');if(!b)return;data.mealGoal=b.dataset.meal;save();render()});
+render();
+})();
+</script>
+<style>.gate{position:fixed;inset:0;z-index:50;background:var(--cream);overflow:auto;padding:calc(24px + env(safe-area-inset-top,0px)) 18px calc(40px + env(safe-area-inset-bottom,0px))}.gate form{max-width:420px;margin:auto}.gate h2{margin-top:0}.gate .err{color:#8c3b2a;min-height:1.4em}</style>
+<style>.wheels{display:flex;gap:8px;margin-top:6px}.wcol{flex:1;min-width:0;text-align:center;font-size:.8rem;color:var(--soft)}.wbox{position:relative;background:#fffdf8;border:1px solid #e4d9c5;border-radius:14px;overflow:hidden}.wbox::before{content:"";position:absolute;left:5px;right:5px;top:36px;height:36px;background:#c9ad8f55;border-radius:9px;pointer-events:none}.wheel{height:108px;overflow-y:auto;scroll-snap-type:y mandatory;padding:36px 0;box-sizing:border-box;scrollbar-width:none;overscroll-behavior:contain;position:relative}.wheel::-webkit-scrollbar{display:none}.wheel div{height:36px;line-height:36px;scroll-snap-align:center;font-size:1.05rem;color:var(--ink);cursor:pointer}.wheel:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+.gtop{display:flex;align-items:center;gap:12px;margin-bottom:20px}.glogo{width:36px;height:36px;flex:none}.dots{display:flex;gap:6px;flex:1}.dots i{height:5px;flex:1;border-radius:3px;background:#e4d9c5}.dots i.on{background:#c9ad8f}
+.gate .step h2{font-size:1.6rem;margin:0}.gate .glabel{margin:14px 0 6px}.gate .err{margin:8px 0}.step>.soft:empty{display:none}.step>h2+.soft:empty+.mhead{margin-top:18px}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0 4px}.gate .mhead .glabel{margin:0;font-weight:600}.gate .mhead .row{margin:0;width:180px;flex:none;flex-wrap:nowrap}.gate .mhead button{padding:7px 4px;min-height:36px;margin:0}
+#glater{text-align:center;justify-content:center}
+.gnav{display:grid;grid-template-columns:1fr 2fr;gap:10px;align-items:stretch}.gnav .primary{margin:0}
+.plan{display:flex;gap:12px;background:#fffdf8;border:1.5px solid #e4d9c5;border-radius:18px;padding:16px;margin-top:12px;cursor:pointer}.plan:has(input:checked){border-color:#c9ad8f;background:#ebe1d0}.plan input{accent-color:#3f3b36;margin-top:5px}.plan span{display:block}.plan strong{font:500 1.25rem Fraunces,Georgia,serif;display:block}.plan em{font-style:normal;font-weight:600;display:block}.plan small{display:block;color:var(--soft);margin-top:4px}
+</style>
+<script>
+(()=>{
+const MONTHS='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+function wheel(host,label,opts,value,text=x=>x){const col=document.createElement('div');col.className='wcol';col.innerHTML=`<span>${label}</span><div class="wbox"><div class="wheel" tabindex="0" role="spinbutton" aria-label="${label}">${opts.map(o=>`<div>${text(o)}</div>`).join('')}</div></div>`;host.append(col);
+ const w=col.querySelector('.wheel');let i=Math.max(0,opts.indexOf(value));
+ const mark=()=>{w.setAttribute('aria-valuenow',opts[i]);w.setAttribute('aria-valuetext',text(opts[i]))};
+ const go=n=>{i=Math.min(opts.length-1,Math.max(0,n));w.scrollTop=i*36;mark()};go(i);w.sync=()=>go(i);
+ w.addEventListener('scroll',()=>{if(!w.clientHeight)return;i=Math.min(opts.length-1,Math.max(0,Math.round(w.scrollTop/36)));mark()});
+ w.addEventListener('click',e=>{const k=[...w.children].indexOf(e.target);if(k>=0)go(k)});
+ w.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();go(i+(e.key==='ArrowDown'?1:-1))}});
+ return()=>opts[i]}
+
+async function hash(pin,salt){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin));return[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const gate=html=>{const g=document.createElement('div');g.className='gate';g.setAttribute('role','dialog');g.setAttribute('aria-modal','true');g.innerHTML='<form novalidate>'+html+'<p class="err" role="alert"></p></form>';document.body.append(g);document.querySelector('.app').inert=true;document.querySelector('nav').inert=true;return g};
+const close=g=>{g.remove();document.querySelector('.app').inert=false;document.querySelector('nav').inert=false;render();scrollTo(0,0)};
+const input=(id,label,type,val,extra='')=>`<label class="f">${label}<input id="${id}" type="${type}" value="${esc(val??'')}" ${extra} style="box-sizing:border-box;width:100%;font:inherit;padding:11px;border-radius:12px;border:1px solid #e4d9c5;background:#fffdf8"></label>`;
+function setup(){
+ const p=data.profile||{};
+ const logo=document.getElementById('logo').outerHTML.replace('id="logo"','class="glogo"');
+ const step=(title,sub,body)=>`<section class="step" hidden><h2 tabindex="-1">${title}</h2><p class="soft">${sub}</p>${body}</section>`;
+ const g=gate(`<div class="gtop">${logo}<div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span class="soft" id="gcount"></span></div>`
+ +step('Create your profile','Saved with your app data. This is not an online account.',`${input('gname','Name','text',data.name,'maxlength="24" autocomplete="given-name"')}${input('gmail','Email','email',p.email,'autocomplete="email"')}${input('gpin','Passcode, 4 to 8 numbers','password','','inputmode="numeric" maxlength="8" autocomplete="off"')}<button type="button" class="quiet" id="gshow">Show passcode</button>`)
+ +step('About you','You need to be 16 or over.',`<label class="f">Gender<select id="ggender"><option>Prefer not to say</option><option>Female</option><option>Male</option><option>Another gender</option></select></label><p class="glabel">Birthday</p><div class="wheels" id="wdob"></div>`)
+ +step('Your measurements','',`<div class="mhead"><p class="glabel">Weight</p><div class="row small" id="uw"><button type="button" data-u="kg">kg</button><button type="button" data-u="lb">lb</button></div></div><div class="wheels" id="wkg"></div><div class="mhead"><p class="glabel">Height</p><div class="row small" id="uh"><button type="button" data-u="cm">cm</button><button type="button" data-u="ft">ft and in</button></div></div><div class="wheels" id="wcm"></div>`)
+ +step('Choose your plan','Setstride gives estimates, not medical advice.',`<label class="plan"><input type="radio" name="plan" value="Basic" checked><span><strong>Basic</strong><em>Free</em><small>Everything in the app today.</small></span></label><label class="plan"><input type="radio" name="plan" value="Plus"><span><strong>Plus</strong><em>€4.99 a month or €44.99 a year</em><small>Plans, weekly report, graphs, targets, meals and recap card templates. Free preview while testing. No charge. Under 18? Ask a parent or guardian first.</small></span></label>`)
+ +`<p class="err" role="alert"></p><div class="gnav"><button type="button" id="gback">Back</button><button class="primary" id="gnext">Next</button></div><button type="button" class="quiet" id="glater" style="width:100%">Not now</button>`);
+ g.querySelector('form>.err:last-child')?.remove();
+
+ const $=i=>g.querySelector('#'+i),now=new Date(),dob=(p.dob||'2000-01-01').split('-').map(Number),units={w:'kg',h:'cm',...data.units};
+ const gm=wheel($('wdob'),'Month',range(1,12),dob[1],m=>MONTHS[m-1]),gd=wheel($('wdob'),'Day',range(1,31),dob[2]),gy=wheel($('wdob'),'Year',range(now.getFullYear()-100,now.getFullYear()),dob[0]);
+ let kg=+data.body||70,cm=+data.height||170,readW,readH;
+ const press=(id,u)=>$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===u));
+ function drawW(){$('wkg').innerHTML='';press('uw',units.w);const lb=units.w==='lb',read=wheel($('wkg'),lb?'lb':'kg',lb?range(66,660):range(30,300),Math.round(lb?kg*2.20462:kg)),start=read();readW=()=>read()===start?kg:lb?Math.round(read()/2.20462*10)/10:read()}
+ function drawH(){$('wcm').innerHTML='';press('uh',units.h);if(units.h==='cm'){const read=wheel($('wcm'),'cm',range(100,250),Math.round(cm)),start=read();readH=()=>read()===start?cm:read()}else{const total=Math.round(cm/2.54),f=wheel($('wcm'),'Feet',range(3,8),Math.floor(total/12)),n=wheel($('wcm'),'Inches',range(0,11),total%12),start=f()*12+n();readH=()=>f()*12+n()===start?cm:Math.round((f()*12+n())*2.54)}}
+ drawW();drawH();
+ $('uw').onclick=e=>{const u=e.target.dataset.u;if(!u||u===units.w)return;kg=readW();units.w=u;drawW()};
+ $('uh').onclick=e=>{const u=e.target.dataset.u;if(!u||u===units.h)return;cm=readH();units.h=u;drawH()};
+ $('gshow').onclick=e=>{const f=$('gpin'),show=f.type==='password';f.type=show?'text':'password';e.target.textContent=show?'Hide passcode':'Show passcode'};
+ g.querySelector('#glater').onclick=()=>{data.profile=data.profile||{skipped:true};data.setup=data.setup||{};save();close(g)};
+ g.querySelector('form').onsubmit=async ev=>{ev.preventDefault();ev.stopPropagation();const v=i=>g.querySelector('#'+i).value.trim(),fail=t=>g.querySelector('.err').textContent=t;
+  const pin=v('gpin'),y=gy(),m=gm(),d=gd(),born=new Date(y,m-1,d),t=new Date(),age=t.getFullYear()-y-(t.getMonth()<m-1||(t.getMonth()===m-1&&t.getDate()<d)?1:0),weight=readW(),tall=readH();
+  if(!v('gname'))return fail('Enter your name.');
+  if(!/^\S+@\S+\.\S+$/.test(v('gmail')))return fail('Enter a valid email address.');
+  if(!/^\d{4,8}$/.test(pin))return fail('The passcode needs 4 to 8 numbers.');
+  if(born.getDate()!==d)return fail('That date does not exist. Check the day and month.');
+  if(!(age>=16&&age<=100))return fail('Check your birthday. You need to be 16 or over.');
+  if(!(weight>=29.9&&weight<=300))return fail('Check your weight.');
+  if(!(tall>=90&&tall<=260))return fail('Check your height.');
+  let lock;try{const salt=String(Math.random()).slice(2);lock={salt,hash:await hash(pin,salt)}}catch(e){return fail('A passcode cannot be set in this browser. Tap Not now to continue.')}
+  data.name=v('gname');data.body=weight;data.height=tall;data.units={...units};data.profile={email:v('gmail'),gender:v('ggender'),dob:`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`,plan:'Basic',wantsPlus:g.querySelector('[name=plan]:checked').value==='Plus'};data.lock=lock;data.setup=data.setup||{};save();close(g);say('Setup complete.')};
+ const finish=g.querySelector('form').onsubmit,steps=[...g.querySelectorAll('.step')];let at=0;
+ function show(n){at=n;steps.forEach((x,k)=>x.hidden=k!==n);g.querySelectorAll('.dots i').forEach((x,k)=>x.className=k<=n?'on':'');$('gcount').textContent=`Step ${n+1} of 4`;$('gback').hidden=!n;$('gnext').style.gridColumn=n?'':'1 / -1';$('gnext').textContent=n===3?'Finish':'Next';g.querySelector('.err').textContent='';steps[n].querySelectorAll('.wheel').forEach(w=>w.sync());g.scrollTop=0}
+ function check(){const v=i=>$(i).value.trim();
+  if(at===0){if(!v('gname'))return'Enter your name.';if(!/^\S+@\S+\.\S+$/.test(v('gmail')))return'Enter a valid email address.';if(!/^\d{4,8}$/.test(v('gpin')))return'The passcode needs 4 to 8 numbers.'}
+  if(at===1){const y=gy(),m=gm(),d=gd(),t=new Date();if(new Date(y,m-1,d).getDate()!==d)return'That date does not exist. Check the day and month.';if(t.getFullYear()-y-(t.getMonth()<m-1||(t.getMonth()===m-1&&t.getDate()<d)?1:0)<16)return'You need to be 16 or over to use Setstride.'}
+  return''}
+ g.querySelector('form').onsubmit=ev=>{if(at===3)return finish(ev);ev.preventDefault();ev.stopPropagation();const t=check();if(t)g.querySelector('.err').textContent=t;else show(at+1)};
+ $('gback').onclick=()=>show(at-1);
+ if(p.gender)$('ggender').value=p.gender;if(p.wantsPlus)g.querySelector('[name=plan][value=Plus]').checked=true;
+ show(0);
+}
+function locked(){
+ const g=gate(`<h2>Enter your passcode</h2>${input('gunlock','Passcode','password','','inputmode="numeric" maxlength="8" autocomplete="off"')}<button class="primary">Unlock</button><button type="button" class="quiet" id="gforgot" style="width:100%">Forgot passcode</button>`);
+ g.querySelector('form').onsubmit=async ev=>{ev.preventDefault();ev.stopPropagation();if(await hash(g.querySelector('#gunlock').value,data.lock.salt)===data.lock.hash)close(g);else g.querySelector('.err').textContent='That passcode is not right.'};
+ g.querySelector('#gforgot').onclick=ev=>{const b=ev.target;if(b.textContent!=='Tap again to erase this device'){b.textContent='Tap again to erase this device';g.querySelector('.err').textContent='Resetting erases the entries on this device.';return}try{localStorage.removeItem(KEY)}catch(e){}data=fresh();g.remove();setup()};
+}
+const before=views.privacy;
+views.privacy=()=>before()+`<div class="card"><h2>Your setup details</h2><p>Name, email, gender, birthday, weight, height, units and plan interest are saved with your app data on this device, and in your backup if you make one. The passcode is saved only in scrambled form. It is a simple screen lock, not strong security.</p><button data-a="redo">${data.lock?'Change setup details':'Set up details and passcode'}</button></div>`;
+document.addEventListener('click',e=>{if(e.target.closest('[data-a=redo]'))setup()});
+if(window.views&&views.clubs){const clubs=views.clubs,young=()=>{const d=data.profile&&data.profile.dob;if(!d)return false;const t=new Date();t.setFullYear(t.getFullYear()-18);return new Date(d+'T00:00')>t};
+ views.clubs=(...a)=>young()?'<div class="card" style="margin-top:46px"><h2>Community is 18+</h2><p>Teams and run clubs open when you turn 18. Everything else works as normal.</p></div>':clubs(...a)}
+if(data.lock)locked();else if(!data.profile)setup();
+})();
+</script>
+<style>.chart{width:100%;height:auto;display:block}img[alt='Your weekly recap card']{max-width:320px;margin-inline:auto}.chart text{font:11px Inter,system-ui,sans-serif;fill:#64635f}</style>
+<script>
+(()=>{
+let pane='plan',buying=false,bill='year';
+// Paste the payment provider's hosted checkout links here when they exist.
+const PAY={month:'',year:''};
+function checkout(){const y=bill==='year',price=y?'€44.99':'€4.99',link=PAY[bill];
+ return`<div class="card" style="margin-top:46px"><h2>Choose how to pay</h2><div class="row small">${btn('data-bill="month"','Monthly<br><small>€4.99</small>',!y)}${btn('data-bill="year"','Yearly<br><small>€44.99, save 25%</small>',y)}</div></div><div class="card"><h2>Your order</h2><div class="item"><div>Setstride Plus, ${y?'yearly':'monthly'}</div><strong>${price}</strong></div><p class="soft">${y?'Works out at about €3.75 a month. Billed once a year':'Billed every month'} until you cancel.</p>${adult()?'':'<p><b>Under 18? A parent or guardian needs to make the purchase.</b></p>'}${link?`<a class="primary" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" href="${link}" target="_blank" rel="noopener">Continue to secure payment</a>`:'<p><strong>Payments are not live yet.</strong> You will not be charged, and no card details are needed.</p><button class="primary" data-pset="on">Preview Plus free</button>'}<button class="quiet" data-buy="0" style="width:100%">Back</button></div>`}
+const on=()=>data.plus??!!(data.profile&&data.profile.wantsPlus);
+const adult=()=>{const d=data.profile&&data.profile.dob;if(!d)return false;const t=new Date();t.setFullYear(t.getFullYear()-18);return new Date(d+'T00:00')<=t};
+const now=()=>iso(new Date()),r1=n=>Math.round(n*10)/10;
+const card=(h,body)=>`<div class="card"><h2>${h}</h2>${body}</div>`;
+const pick=(k,opts,cur)=>`<div class="row small">${opts.map(([v,t])=>btn(`data-pset="${k}" data-v="${v}"`,t,String(cur)===String(v))).join('')}</div>`;
+const GOAL={balanced:['Balanced',30,25,40],k5:['First 5k',20,20,25],k10:['First 10k',30,30,45],strength:['Keep strength',20,20,30]};
+const conf=()=>({goal:'balanced',runs:3,lifts:3,...data.pp});
+function plan(){const c=conf(),g=GOAL[c.goal]||GOAL.balanced,start=c.start||monday(now()),wk=Math.min(8,Math.max(1,Math.floor((new Date(monday(now())+'T12:00')-new Date(start+'T12:00'))/6048e5)+1)),f=[1,1.1,1.2,.8,1.2,1.3,1.4,.8][wk-1],light=wk%4===0,min=n=>Math.round(g[n]*f/5)*5,sets=light?2:c.goal==='strength'?4:3;
+ const upper=['Upper body',`Bench or press, row, pull-down. ${sets} sets of 6 to 10.`],lower=['Legs',`Squat, hinge, lunge. ${sets} sets of 5 to 8, leaving 2 reps in reserve.`];
+ const d=[upper,['Faster run',`${min(2)} min. Easy warm-up, then short faster efforts with easy jogging between.`],lower,c.runs>2?['Easy run',`${min(1)} min at a pace where you can chat.`]:['Rest','Walk or stretch if you like.'],c.lifts>2?['Upper body',`Lighter session. ${sets} sets of 8 to 12.`]:['Rest','Recover.'],['Long run',`${min(3)} min, slow and steady.`],c.runs>3?['Recovery run',`${Math.max(15,min(1)-10)} min, very easy.`]:['Rest','Full rest day.']];
+ const ti=(new Date().getDay()+6)%7,low=readiness(now())==='Low';
+ return card('Your goal',pick('goal',Object.entries(GOAL).map(([k,v])=>[k,v[0]]),c.goal)+'<p>Runs a week</p>'+pick('runs',[[2,2],[3,3],[4,4]],c.runs)+'<p>Lifts a week</p>'+pick('lifts',[[2,2],[3,3]],c.lifts)+'<button class="quiet" data-pset="restart">Restart at week 1</button>')
+ +card(`Week ${wk} of 8${light?', lighter week':''}`,d.map((x,i)=>`<div class="item"><div><strong>${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]}${i===ti?', today':''}: ${x[0]}</strong><div class="soft">${x[1]}</div>${i===ti&&low&&x[0]!=='Rest'?'<div><b>Readiness is low. Rest today, or do a short easy version.</b></div>':''}</div></div>`).join('')+'<p class="soft">Hard runs are kept off the day after legs. This is a general guide, so miss or ease a session if you feel unwell or sore.</p>')}
+function span(from,to){const l=data.log.filter(e=>e.date>=from&&e.date<=to),days=[];for(let d=from;d<=to;d=add(d,1))days.push(d);const sl=days.map(d=>(data.sleep||{})[d]).filter(v=>v!=null);
+ return{n:l.length,min:l.reduce((t,e)=>t+(+e.mins||0),0),load:r1(days.reduce((t,d)=>t+strain(d),0)/10),km:r1(l.reduce((t,e)=>t+(e.r?+e.r.km||0:0),0)),sleep:sl.length?r1(sl.reduce((a,b)=>a+ +b,0)/sl.length):null,hard:l.filter(e=>e.effort>=7).length}}
+function report(){const a=span(add(now(),-6),now()),b=span(add(now(),-13),add(now(),-7));
+ if(!a.n)return card('Weekly report','<p>Log at least one session this week to get your report.</p>');
+ const out=[];
+ if(!b.n)out.push('There is nothing logged in the week before, so comparisons start next week.');else{out.push(a.n>b.n?`You trained more often: ${a.n} sessions, up from ${b.n}.`:a.n<b.n?`Fewer sessions: ${a.n}, down from ${b.n}.`:`Same number of sessions as the week before: ${a.n}.`);if(a.km||b.km)out.push(`Running distance went from ${b.km} km to ${a.km} km.`)}
+ if(a.sleep!=null)out.push(`Average logged sleep was ${a.sleep} hours.`);
+ const next=b.load&&a.load>b.load*1.3?'Your load rose sharply. Hold it steady or ease off next week.':a.sleep!=null&&a.sleep<7?'Aim for more sleep before adding any training.':a.hard>=4?'You had many hard sessions. Make some of next week easy.':a.n<3?'Try to fit in one more easy session next week.':'A steady week. Keep it similar, or add a little to one session.';
+ return card('Last 7 days',`<div class="stats" style="grid-template-columns:1fr 1fr"><div><b>${a.n}</b>sessions</div><div><b>${a.min}</b>minutes</div><div><b>${a.km}</b>km run</div><div><b>${a.load}</b>total daily load</div></div>`)+card('What changed',out.map(t=>`<p>${t}</p>`).join(''))+card('Next week',`<p><strong>${next}</strong></p>`)}
+function chart(title,vals,labels,unit){if(!vals.some(v=>v>0))return card(title,'<p class="soft">Nothing to show yet.</p>');const m=Math.max(...vals);
+ return card(title,`<svg class="chart" viewBox="0 0 320 130" role="img" aria-label="${title}, last 8 weeks: ${vals.join(', ')} ${unit}">${vals.map((v,i)=>{const h=v?Math.max(3,v/m*85):0,x=i*40+6;return`<rect x="${x}" y="${108-h}" width="28" height="${h}" rx="5" fill="${i===7?'#c9ad8f':'#ddcbb2'}"/><text x="${x+14}" y="${102-h}" text-anchor="middle">${v||''}</text><text x="${x+14}" y="124" text-anchor="middle">${labels[i]}</text>`}).join('')}</svg><p class="soft">${unit}, week starting</p>`)}
+const lifts=()=>[...new Set(data.log.flatMap(e=>e.w?e.w.ex.map(x=>x.name):[]))];
+function graphs(){const w=[...Array(8)].map((_,i)=>add(monday(now()),(i-7)*7)),s=w.map(d=>span(d,add(d,6))),lab=w.map(d=>+d.slice(8)+'/'+ +d.slice(5,7)),names=lifts(),ex=names.includes(data.px)?data.px:names[0];
+ const top=w.map(d=>Math.max(0,...data.log.filter(e=>e.w&&e.date>=d&&e.date<=add(d,6)).flatMap(e=>e.w.ex.filter(x=>x.name===ex).flatMap(x=>x.sets.map(q=>+q.kg||0)))));
+ return chart('Training load',s.map(x=>x.load),lab,'Total of daily load')+chart('Running',s.map(x=>x.km),lab,'Kilometres')+(ex?card('Choose a lift',`<div class="row small">${names.map((n,i)=>btn(`data-px="${i}"`,esc(n),n===ex)).join('')}</div>`)+chart('Heaviest set',top,lab,'Kilograms'):chart('Heaviest set',top,lab,'Kilograms'))+chart('Sleep',s.map(x=>x.sleep||0),lab,'Average hours')}
+function targets(){const rows=lifts().map(n=>{const e=[...data.log].filter(e=>e.w&&e.w.ex.some(x=>x.name===n)).sort((a,b)=>a.date.localeCompare(b.date)).pop(),x=e.w.ex.find(x=>x.name===n),q=x.sets.reduce((a,b)=>(+b.kg||0)>(+a.kg||0)?b:a),kg=+q.kg||0,reps=+q.reps||0,f=+x.eff;
+ const t=f<=3?(kg?`${kg+2.5} kg for ${reps} reps`:`${reps+2} reps`):f<=5?`${kg?kg+' kg for ':''}${reps+1} reps`:f<=7?`Repeat ${kg?kg+' kg for ':''}${reps} reps`:kg>2.5?`${kg-2.5} kg for ${reps} reps, with good form`:`${Math.max(1,reps-1)} reps, with good form`;
+ return`<div class="item"><div><strong>${esc(n)}</strong><div class="soft">Last: ${kg?kg+' kg, ':''}${reps} reps, ${(LIFT.find(o=>o[0]===f)||[0,'not rated'])[1]}</div><div>Next: ${t}</div></div></div>`}).join('');
+ const run=runs()[0];
+ return card('Next lifts',rows||'<p class="soft">Finish a workout to get targets.</p>')+card('Next run',run?`<p class="soft">Last: ${run.r.km} km</p><p><strong>${run.effort<=5?`Try ${r1(run.r.km*1.1)} km at the same easy feel.`:`Run ${run.r.km} km or less, at an easier pace.`}</strong></p>`:'<p class="soft">Save a run to get a target.</p>')+'<p class="soft">Suggestions only. Skip an increase if your form slips or something hurts.</p>'}
+const recipe=x=>`<details class="card"><summary><strong>${x[1]}</strong><br><span class="soft">${x[2]}</span></summary><p><b>You need:</b> ${x[3]}</p><p><b>Method:</b> ${x[4]}</p></details>`;
+function meals(){const all=window.MEALS||[],g=['Strength','Running','Everyday'].includes(data.mealGoal)?data.mealGoal:'Strength',mine=all.filter(m=>m[0]===g),other=all.filter(m=>m[0]!==g),week=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((d,i)=>[d,mine[i%mine.length],other[i%other.length]]),need={};
+ week.forEach(w=>[w[1],w[2]].forEach(m=>m[3].split(', ').forEach(x=>{const k=x[0].toUpperCase()+x.slice(1);need[k]=(need[k]||0)+1})));
+ const goal=card('Goal',pick('meal',[['Strength','Build strength'],['Running','Fuel running'],['Everyday','Everyday']],g)),recipes='<h2>Recipes</h2>'+mine.map(recipe).join('')+'<p class="soft">General meal ideas, not a diet plan. Check labels for allergens. For allergies, medical conditions or worries about food, speak to a doctor or dietitian.</p>';
+ if(!adult())return goal+recipes+'<p class="soft">The weekly meal plan and shopping list are for over-18s with a birthday saved in setup.</p>';
+ return goal+card('Your week',week.map(w=>`<div class="item"><div><strong>${w[0]}</strong><div class="soft">${w[1][1]}<br>${w[2][1]}</div></div></div>`).join('')+'<p class="soft">Two meal ideas a day, not everything you need to eat. Check labels for allergens.</p>')+card('Shopping list',Object.keys(need).sort().map(k=>`<label class="item" style="justify-content:flex-start;gap:10px"><input type="checkbox" style="width:auto">${k} <span class="soft">in ${need[k]} meal${need[k]>1?'s':''}</span></label>`).join(''))+recipes}
+const PANES={plan:['Plan',plan],report:['Report',report],graphs:['Graphs',graphs],targets:['Targets',targets],food:['Meals',meals]};
+views.plus=()=>{if(!on()&&buying)return checkout();if(!on())return`<div class="card" style="margin-top:46px"><h2>Setstride Plus</h2><p><strong>€4.99 a month</strong> or <strong>€44.99 a year</strong></p>${['Hybrid week plan','8-week goal plans','Weekly report','Progress graphs','Next-session targets','Recipes, meal plan and shopping list','Recap card templates'].map(t=>`<div class="item">${t}</div>`).join('')}<button class="primary" data-buy="1">Get Plus</button><p class="soft">Free to preview while testing. Nothing is charged.</p></div>`;
+ return`<div class="row small" style="margin-top:46px">${Object.entries(PANES).map(([k,v])=>btn(`data-pane="${k}"`,v[0],pane===k)).join('')}</div>${PANES[pane][1]()}<button class="quiet" data-pset="off" style="width:100%">Turn off Plus preview</button>`};
+const tile='<button class="menu" data-tab="plus" style="margin-top:46px"><span><strong>Setstride Plus</strong><br><span class="soft">Plans, reports and graphs</span></span><span>&rsaquo;</span></button>';
+const more=views.more;views.more=()=>tile+more().replace('margin-top:46px','margin-top:0');
+views.meals=()=>{pane='food';return views.plus()};
+const TPL=[['classic','Classic'],['photo','Your photo'],['aura','Aura'],['receipt','Receipt'],['card','Player card']];
+const tpl=()=>on()&&TPL.some(t=>t[0]===data.tpl)?data.tpl:'classic';
+let shot=null;
+const classic=recap;
+recap=function(){const k=tpl();if(k==='classic')return classic();
+ const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),z=week(),st=streak();
+ const SANS="Inter,'Helvetica Neue',Arial,sans-serif",MONO="'Courier New',Courier,monospace";
+ const text=(t,x,y,size,{w=900,col='#fff',al='left',f=SANS,max=940}={})=>{g.fillStyle=col;g.textAlign=al;g.font=`${w} ${size}px ${f}`;g.fillText(t,x,y,max)};
+ const box=(x,y,w,h,col,rad=40)=>{g.fillStyle=col;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,rad):g.rect(x,y,w,h);g.fill()};
+ const hero=z.km?[String(z.km),'KM THIS WEEK']:z.kg?[z.kg.toLocaleString('en-IE'),'KG LIFTED']:[String(z.count),z.count===1?'SESSION':'SESSIONS'];
+ const mins=[...Array(7)].map((_,i)=>entries(add(z.w,i)).reduce((t,e)=>t+(+e.mins||0),0)),top=Math.max(1,...mins);
+ const bars=(x,y,w,h,col,off,ink)=>mins.forEach((m,i)=>{const bw=w/7,bh=m?Math.max(30,m/top*h):14;box(x+i*bw+10,y+h-bh,bw-20,bh,m?col:off,14);text('MTWTFSS'[i],x+i*bw+bw/2,y+h+55,34,{col:ink,al:'center'})});
+ const trio=[[z.count,'SESSIONS'],[z.mins,'MINUTES'],[st,'DAY STREAK']];
+ if(k==='photo'){if(shot){const s=Math.max(W/shot.width,H/shot.height);g.drawImage(shot,(W-shot.width*s)/2,(H-shot.height*s)/2,shot.width*s,shot.height*s)}else{const f=g.createLinearGradient(0,0,W,H);f.addColorStop(0,'#8a93a6');f.addColorStop(1,'#2b2f3a');g.fillStyle=f;g.fillRect(0,0,W,H);text('Add your photo',W/2,700,70,{al:'center'})}
+  const f=g.createLinearGradient(0,850,0,H);f.addColorStop(0,'rgba(0,0,0,0)');f.addColorStop(1,'rgba(0,0,0,.82)');g.fillStyle=f;g.fillRect(0,850,W,H-850);
+  g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=24;text('SETSTRIDE',70,130,44);box(750,75,260,80,'#d8ff4f',40);g.shadowBlur=0;text(`${st} DAY STREAK`,880,128,30,{col:'#111',al:'center',max:230});
+  g.shadowBlur=24;text(hero[0],60,1480,300,{max:960});text(hero[1],70,1560,56,{col:'#d8ff4f'});trio.slice(0,2).concat([[z.kg,'KG LIFTED']]).forEach(([v,n],i)=>{text(String(v),70+i*320,1730,90,{max:290});text(n,70+i*320,1790,32,{w:600})});g.shadowBlur=0}
+ else if(k==='aura'){g.fillStyle='#6d5dfc';g.fillRect(0,0,W,H);[[150,250,800,'#ff7ac3'],[1000,650,750,'#4fd8ff'],[200,1350,850,'#ffb45e'],[950,1800,700,'#d8ff4f']].forEach(([x,y,r,col])=>{const f=g.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,col);f.addColorStop(1,col+'00');g.fillStyle=f;g.fillRect(0,0,W,H)});
+  text('SETSTRIDE',W/2,150,44,{al:'center'});text('my week was',W/2,420,70,{w:600,al:'center'});text(z.count>=5?'UNSTOPPABLE':z.count>=3?'LOCKED IN':z.count?'SHOWING UP':'LOADING',W/2,560,140,{al:'center'});
+  text(hero[0],W/2,990,340,{al:'center'});text(hero[1],W/2,1080,54,{al:'center'});trio.forEach(([v,n],i)=>{const x=60+i*330;box(x,1230,300,240,'rgba(255,255,255,.28)',60);text(String(v),x+150,1360,100,{al:'center',max:270});text(n,x+150,1425,30,{al:'center',max:270})});bars(90,1560,900,200,'#fff','rgba(255,255,255,.35)','#fff')}
+ else if(k==='receipt'){g.fillStyle='#ff5a36';g.fillRect(0,0,W,H);g.save();g.translate(W/2,H/2);g.rotate(-.025);g.translate(-W/2,-H/2);g.fillStyle='#fffef9';g.fillRect(110,150,860,1620);
+  for(let x=110;x<970;x+=43){g.fillStyle='#ff5a36';g.beginPath();g.arc(x+21.5,150,18,0,7);g.arc(x+21.5,1770,18,0,7);g.fill()}
+  const m=(t,y,s,al='center',x=W/2,wt=700)=>text(t,x,y,s,{f:MONO,col:'#16140f',al,w:wt,max:740}),rule=y=>m('--------------------------------',y,40);
+  m('SETSTRIDE',300,100);m('TRAINING RECEIPT',370,46);m('WEEK OF '+nice(z.w).toUpperCase(),430,36);rule(500);
+  [['SESSIONS',z.count],['TRAINING DAYS',z.days],['MINUTES',z.mins],['KM RUN',z.km],['KG LIFTED',z.kg],['PERSONAL BESTS',z.pb.length]].forEach(([n,v],i)=>{m(n,590+i*85,44,'left',180);m(String(v),590+i*85,44,'right',900)});rule(1110);m('DAY STREAK',1200,64,'left',180);m(String(st),1200,64,'right',900);rule(1280);m('EXCUSES ........ 0.00',1370,44);m('THANK YOU FOR SHOWING UP',1450,38);
+  let x=220;for(let i=0;x<850;i++){const w=4+(i*7%5)*3;g.fillStyle='#16140f';g.fillRect(x,1520,w,150);x+=w+7}g.restore()}
+ else{const f=g.createLinearGradient(0,0,W,H);f.addColorStop(0,'#101114');f.addColorStop(1,'#2a2c35');g.fillStyle=f;g.fillRect(0,0,W,H);
+  const h=g.createLinearGradient(90,200,990,1720);['#9ff6ff','#c9a7ff','#ffa8d2','#ffe59a','#a8ffc9'].forEach((col,i)=>h.addColorStop(i/4,col));box(70,180,940,1560,h,80);box(94,204,892,1512,'#17181d',60);
+  text('SETSTRIDE',150,320,40,{col:h});text(String(Math.min(99,40+z.days*8+Math.min(st,10))),150,540,220,{col:h});text('WEEK RATING',155,610,38);
+  text((data.name||'Athlete').toUpperCase(),W/2,790,100,{al:'center',max:780});text(z.km&&z.kg?'HYBRID':z.km?'RUNNER':z.kg?'LIFTER':'ROOKIE',W/2,870,48,{col:h,al:'center'});
+  [[z.km,'KM RUN'],[z.kg,'KG LIFTED'],[z.count,'SESSIONS'],[z.mins,'MINUTES'],[st,'STREAK'],[z.pb.length,'NEW BESTS']].forEach(([v,n],i)=>{const x=150+(i%2)*410,y=950+Math.floor(i/2)*190;box(x,y,370,165,'rgba(255,255,255,.07)',30);text(String(v),x+30,y+90,76,{max:310});text(n,x+30,y+135,28,{col:'#b9bcc8'})});bars(150,1530,780,100,h,'rgba(255,255,255,.12)','#b9bcc8')}
+ return c};
+const progress=views.progress;
+views.progress=()=>progress().replace('<h2>Weekly recap card</h2>',`<h2>Weekly recap card</h2><div class="row small" style="margin-bottom:10px">${TPL.map(([k,t])=>btn(`data-tpl="${k}"`,t+(k==='classic'||on()?'':'<br><small>Plus</small>'),tpl()===k)).join('')}</div>${tpl()==='photo'?'<label class="f">Choose a photo for your post<input id="tplphoto" type="file" accept="image/*"></label>':''}`);
+document.addEventListener('change',e=>{if(e.target.id!=='tplphoto'||!e.target.files[0])return;const u=URL.createObjectURL(e.target.files[0]),i=new Image();i.onload=()=>{shot=i;URL.revokeObjectURL(u);render()};i.onerror=()=>say('That picture could not be opened.');i.src=u});
+const before=render;render=function(){before();if(tab==='plus'){document.getElementById('title').textContent='Plus';document.querySelector('nav [data-tab=more]')?.setAttribute('aria-pressed','true')}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pane],[data-pset],[data-px],[data-buy],[data-bill],[data-tpl]');if(!b)return;const d=b.dataset;
+ if(d.tpl){if(d.tpl!=='classic'&&!on()){tab='plus';buying=false;scrollTo(0,0)}else data.tpl=d.tpl}else if(d.buy!=null){buying=d.buy==='1';scrollTo(0,0)}else if(d.bill)bill=d.bill;else if(d.pane)pane=d.pane;else if(d.px!=null)data.px=lifts()[+d.px];else if(d.pset==='on'){data.plus=true;buying=false}else if(d.pset==='off')data.plus=false;else if(d.pset==='meal')data.mealGoal=d.v;else{const c=conf();if(d.pset==='restart')c.start=monday(now());else{c[d.pset]=d.pset==='goal'?d.v:+d.v;c.start=d.pset==='goal'?monday(now()):c.start||monday(now())}data.pp=c}
+ save();render()});
+render();
+})();
+</script>
