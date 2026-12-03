@@ -779,3 +779,20 @@ document.addEventListener('click',e=>{if(e.target.closest('nav [data-tab=diary]'
 render();
 })();
 </script>
+<style>.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#ebe1d0;border-radius:20px;padding:5px;margin:46px 0 14px}.seg button{border:0;border-radius:16px;padding:11px;background:transparent}.seg button[aria-pressed=true]{background:#fffdf8;color:#3f3b36}.seg+*{margin-top:0!important}.fold{background:#fffdf8;border:1px solid #e4d9c5;border-radius:20px;padding:15px 16px;margin:12px 0}.fold summary{cursor:pointer;font:500 1.15rem Fraunces,Georgia,serif}.fold[open] summary{margin-bottom:10px}.lead{margin-top:0}</style>
+<script>
+(()=>{
+const nav=document.querySelector('nav');
+nav.querySelector('[data-tab=run]')?.remove();
+nav.querySelector('[data-tab=train]').textContent='Train';
+const open={};
+function fold(title,label){const h=[...document.querySelectorAll('#view h2')].find(x=>x.textContent===title);if(!h)return;const d=document.createElement('details');d.className='fold';d.open=!!open[title];d.innerHTML=`<summary>${label}</summary>`;while(h.nextSibling&&h.nextSibling.nodeName!=='H2')d.append(h.nextSibling);h.replaceWith(d);d.addEventListener('toggle',()=>open[title]=d.open)}
+const before=render;
+render=function(){before();if(tab!=='train'&&tab!=='run')return;
+ document.getElementById('view').insertAdjacentHTML('afterbegin',`<div class="seg">${[['train','Workouts'],['run','Runs']].map(x=>btn(`data-tab="${x[0]}"`,x[1],tab===x[0])).join('')}</div>`);
+ if(tab==='run'){fold('Add a run','Add a past run');document.querySelector('.seg').insertAdjacentHTML('afterend','<button class="primary" data-tab="live" style="width:100%;margin:0 0 6px">Start a run</button>')}else if(!data.active)fold('Build your own','Build your own');
+ document.getElementById('title').textContent='Train';
+ nav.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab==='train'))};
+render();
+})();
+</script>
