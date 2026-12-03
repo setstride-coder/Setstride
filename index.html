@@ -580,7 +580,6 @@ function wheel(host,label,opts,value,text=x=>x){const col=document.createElement
  w.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();go(i+(e.key==='ArrowDown'?1:-1))}});
  return()=>opts[i]}
 
-async function hash(pin,salt){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin));return[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const gate=html=>{const g=document.createElement('div');g.className='gate';g.setAttribute('role','dialog');g.setAttribute('aria-modal','true');g.innerHTML='<form novalidate>'+html+'<p class="err" role="alert"></p></form>';document.body.append(g);document.querySelector('.app').inert=true;document.querySelector('nav').inert=true;return g};
 const close=g=>{g.remove();document.querySelector('.app').inert=false;document.querySelector('nav').inert=false;render();scrollTo(0,0)};
 const input=(id,label,type,val,extra='')=>`<label class="f">${label}<input id="${id}" type="${type}" value="${esc(val??'')}" ${extra} style="box-sizing:border-box;width:100%;font:inherit;padding:11px;border-radius:12px;border:1px solid #e4d9c5;background:#fffdf8"></label>`;
@@ -589,7 +588,7 @@ function setup(){
  const logo=document.getElementById('logo').outerHTML.replace('id="logo"','class="glogo"');
  const step=(title,sub,body)=>`<section class="step" hidden><h2 tabindex="-1">${title}</h2><p class="soft">${sub}</p>${body}</section>`;
  const g=gate(`<div class="gtop">${logo}<div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span class="soft" id="gcount"></span></div>`
- +step('Create your profile','Saved with your app data. This is not an online account.',`${input('gname','Name','text',data.name,'maxlength="24" autocomplete="given-name"')}${input('gmail','Email','email',p.email,'autocomplete="email"')}${input('gpin','Passcode, 4 to 8 numbers','password','','inputmode="numeric" maxlength="8" autocomplete="off"')}<button type="button" class="quiet" id="gshow">Show passcode</button>`)
+ +step('Create your profile','Saved with your app data. This is not an online account.',`${input('gname','Name','text',data.name,'maxlength="24" autocomplete="given-name"')}${input('gmail','Email','email',p.email,'autocomplete="email"')}`)
  +step('About you','You need to be 16 or over.',`<label class="f">Gender<select id="ggender"><option>Prefer not to say</option><option>Female</option><option>Male</option><option>Another gender</option></select></label><p class="glabel">Birthday</p><div class="wheels" id="wdob"></div>`)
  +step('Your measurements','',`<div class="mhead"><p class="glabel">Weight</p><div class="row small" id="uw"><button type="button" data-u="kg">kg</button><button type="button" data-u="lb">lb</button></div></div><div class="wheels" id="wkg"></div><div class="mhead"><p class="glabel">Height</p><div class="row small" id="uh"><button type="button" data-u="cm">cm</button><button type="button" data-u="ft">ft and in</button></div></div><div class="wheels" id="wcm"></div>`)
  +step('Choose your plan','Setstride gives estimates, not medical advice.',`<label class="plan"><input type="radio" name="plan" value="Basic" checked><span><strong>Basic</strong><em>Free</em><small>Everything in the app today.</small></span></label><label class="plan"><input type="radio" name="plan" value="Plus"><span><strong>Plus</strong><em>€4.99 a month or €44.99 a year</em><small>Plans, weekly report, graphs, targets, meals and recap card templates. Free preview while testing. No charge. Under 18? Ask a parent or guardian first.</small></span></label>`)
@@ -605,23 +604,20 @@ function setup(){
  drawW();drawH();
  $('uw').onclick=e=>{const u=e.target.dataset.u;if(!u||u===units.w)return;kg=readW();units.w=u;drawW()};
  $('uh').onclick=e=>{const u=e.target.dataset.u;if(!u||u===units.h)return;cm=readH();units.h=u;drawH()};
- $('gshow').onclick=e=>{const f=$('gpin'),show=f.type==='password';f.type=show?'text':'password';e.target.textContent=show?'Hide passcode':'Show passcode'};
  g.querySelector('#glater').onclick=()=>{data.profile=data.profile||{skipped:true};data.setup=data.setup||{};save();close(g)};
  g.querySelector('form').onsubmit=async ev=>{ev.preventDefault();ev.stopPropagation();const v=i=>g.querySelector('#'+i).value.trim(),fail=t=>g.querySelector('.err').textContent=t;
-  const pin=v('gpin'),y=gy(),m=gm(),d=gd(),born=new Date(y,m-1,d),t=new Date(),age=t.getFullYear()-y-(t.getMonth()<m-1||(t.getMonth()===m-1&&t.getDate()<d)?1:0),weight=readW(),tall=readH();
+  const y=gy(),m=gm(),d=gd(),born=new Date(y,m-1,d),t=new Date(),age=t.getFullYear()-y-(t.getMonth()<m-1||(t.getMonth()===m-1&&t.getDate()<d)?1:0),weight=readW(),tall=readH();
   if(!v('gname'))return fail('Enter your name.');
   if(!/^\S+@\S+\.\S+$/.test(v('gmail')))return fail('Enter a valid email address.');
-  if(!/^\d{4,8}$/.test(pin))return fail('The passcode needs 4 to 8 numbers.');
   if(born.getDate()!==d)return fail('That date does not exist. Check the day and month.');
   if(!(age>=16&&age<=100))return fail('Check your birthday. You need to be 16 or over.');
   if(!(weight>=29.9&&weight<=300))return fail('Check your weight.');
   if(!(tall>=90&&tall<=260))return fail('Check your height.');
-  let lock;try{const salt=String(Math.random()).slice(2);lock={salt,hash:await hash(pin,salt)}}catch(e){return fail('A passcode cannot be set in this browser. Tap Not now to continue.')}
-  data.name=v('gname');data.body=weight;data.height=tall;data.units={...units};data.profile={email:v('gmail'),gender:v('ggender'),dob:`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`,plan:'Basic',wantsPlus:g.querySelector('[name=plan]:checked').value==='Plus'};data.lock=lock;data.setup=data.setup||{};save();close(g);say('Setup complete.')};
+  data.name=v('gname');data.body=weight;data.height=tall;data.units={...units};data.profile={email:v('gmail'),gender:v('ggender'),dob:`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`,plan:'Basic',wantsPlus:g.querySelector('[name=plan]:checked').value==='Plus'};delete data.lock;data.setup=data.setup||{};save();close(g);say('Setup complete.')};
  const finish=g.querySelector('form').onsubmit,steps=[...g.querySelectorAll('.step')];let at=0;
  function show(n){at=n;steps.forEach((x,k)=>x.hidden=k!==n);g.querySelectorAll('.dots i').forEach((x,k)=>x.className=k<=n?'on':'');$('gcount').textContent=`Step ${n+1} of 4`;$('gback').hidden=!n;$('gnext').style.gridColumn=n?'':'1 / -1';$('gnext').textContent=n===3?'Finish':'Next';g.querySelector('.err').textContent='';steps[n].querySelectorAll('.wheel').forEach(w=>w.sync());g.scrollTop=0}
  function check(){const v=i=>$(i).value.trim();
-  if(at===0){if(!v('gname'))return'Enter your name.';if(!/^\S+@\S+\.\S+$/.test(v('gmail')))return'Enter a valid email address.';if(!/^\d{4,8}$/.test(v('gpin')))return'The passcode needs 4 to 8 numbers.'}
+  if(at===0){if(!v('gname'))return'Enter your name.';if(!/^\S+@\S+\.\S+$/.test(v('gmail')))return'Enter a valid email address.';}
   if(at===1){const y=gy(),m=gm(),d=gd(),t=new Date();if(new Date(y,m-1,d).getDate()!==d)return'That date does not exist. Check the day and month.';if(t.getFullYear()-y-(t.getMonth()<m-1||(t.getMonth()===m-1&&t.getDate()<d)?1:0)<16)return'You need to be 16 or over to use Setstride.'}
   return''}
  g.querySelector('form').onsubmit=ev=>{if(at===3)return finish(ev);ev.preventDefault();ev.stopPropagation();const t=check();if(t)g.querySelector('.err').textContent=t;else show(at+1)};
@@ -629,17 +625,12 @@ function setup(){
  if(p.gender)$('ggender').value=p.gender;if(p.wantsPlus)g.querySelector('[name=plan][value=Plus]').checked=true;
  show(0);
 }
-function locked(){
- const g=gate(`<h2>Enter your passcode</h2>${input('gunlock','Passcode','password','','inputmode="numeric" maxlength="8" autocomplete="off"')}<button class="primary">Unlock</button><button type="button" class="quiet" id="gforgot" style="width:100%">Forgot passcode</button>`);
- g.querySelector('form').onsubmit=async ev=>{ev.preventDefault();ev.stopPropagation();if(await hash(g.querySelector('#gunlock').value,data.lock.salt)===data.lock.hash)close(g);else g.querySelector('.err').textContent='That passcode is not right.'};
- g.querySelector('#gforgot').onclick=ev=>{const b=ev.target;if(b.textContent!=='Tap again to erase this device'){b.textContent='Tap again to erase this device';g.querySelector('.err').textContent='Resetting erases the entries on this device.';return}try{localStorage.removeItem(KEY)}catch(e){}data=fresh();g.remove();setup()};
-}
 const before=views.privacy;
-views.privacy=()=>before()+`<div class="card"><h2>Your setup details</h2><p>Name, email, gender, birthday, weight, height, units and plan interest are saved with your app data on this device, and in your backup if you make one. The passcode is saved only in scrambled form. It is a simple screen lock, not strong security.</p><button data-a="redo">${data.lock?'Change setup details':'Set up details and passcode'}</button></div>`;
+views.privacy=()=>before()+`<div class="card"><h2>Your setup details</h2><p>Name, email, gender, birthday, weight, height, units and plan interest are saved with your app data on this device, and in your backup if you make one.</p><button data-a="redo">Change setup details</button></div>`;
 document.addEventListener('click',e=>{if(e.target.closest('[data-a=redo]'))setup()});
 if(window.views&&views.clubs){const clubs=views.clubs,young=()=>{const d=data.profile&&data.profile.dob;if(!d)return false;const t=new Date();t.setFullYear(t.getFullYear()-18);return new Date(d+'T00:00')>t};
  views.clubs=(...a)=>young()?'<div class="card" style="margin-top:46px"><h2>Community is 18+</h2><p>Teams and run clubs open when you turn 18. Everything else works as normal.</p></div>':clubs(...a)}
-if(data.lock)locked();else if(!data.profile)setup();
+if(data.lock){delete data.lock;save()}if(!data.profile)setup();
 })();
 </script>
 <style>.chart{width:100%;height:auto;display:block}img[alt='Your weekly recap card']{max-width:320px;margin-inline:auto}.chart text{font:11px Inter,system-ui,sans-serif;fill:#64635f}</style>
@@ -734,6 +725,57 @@ const before=render;render=function(){before();if(tab==='plus'){document.getElem
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pane],[data-pset],[data-px],[data-buy],[data-bill],[data-tpl]');if(!b)return;const d=b.dataset;
  if(d.tpl){if(d.tpl!=='classic'&&!on()){tab='plus';buying=false;scrollTo(0,0)}else data.tpl=d.tpl}else if(d.buy!=null){buying=d.buy==='1';scrollTo(0,0)}else if(d.bill)bill=d.bill;else if(d.pane)pane=d.pane;else if(d.px!=null)data.px=lifts()[+d.px];else if(d.pset==='on'){data.plus=true;buying=false}else if(d.pset==='off')data.plus=false;else if(d.pset==='meal')data.mealGoal=d.v;else{const c=conf();if(d.pset==='restart')c.start=monday(now());else{c[d.pset]=d.pset==='goal'?d.v:+d.v;c.start=d.pset==='goal'?monday(now()):c.start||monday(now())}data.pp=c}
  save();render()});
+render();
+})();
+</script>
+<style>
+.dy{margin-top:46px}.dyweek{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:12px}.dyweek button{padding:8px 0;border-radius:16px;font-size:.72rem;min-width:0;background:#fffdf8;border:1px solid #e4d9c5;line-height:1.5}.dyweek b{display:block;font-size:1rem}.dyweek button[aria-pressed=true]{background:#c9ad8f;border-color:#c9ad8f;color:#3f3b36}
+.dynav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.dynav button{width:44px;flex:none;padding:8px 0}
+.dyscore{display:flex;gap:18px;align-items:center;background:linear-gradient(135deg,#fffdf8,#ebe1d0);border:1px solid #e4d9c5;border-radius:26px;padding:18px}.dyscore svg{width:112px;height:112px;flex:none;background:none;padding:0;border-radius:0;margin:0}.dyscore text{font:500 34px Fraunces,Georgia,serif;fill:#3f3b36}.dyscore small{font:11px Inter,sans-serif;fill:#64635f}.dyscore p{margin:4px 0}
+.dyh{margin:20px 4px 6px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:#64635f}
+.dyrow{display:flex;gap:8px;margin-bottom:8px}.dyrow .dytick{flex:1;display:flex;gap:14px;align-items:center;text-align:left;background:#fffdf8;border:1px solid #e4d9c5;border-radius:18px;padding:13px 14px;min-width:0}.dyrow .dytick[aria-pressed=true]{background:#ebe1d0;color:#3f3b36;border-color:#e4d9c5}
+.dyo{width:26px;height:26px;flex:none;border-radius:50%;border:2px solid #c9ad8f;display:grid;place-items:center}[aria-pressed=true] .dyo{background:#c9ad8f}[aria-pressed=true] .dyo:after{content:'';width:6px;height:11px;border:solid #fffdf8;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.dyt{flex:1;min-width:0;overflow-wrap:anywhere}.dyt small{display:block;color:#64635f}[aria-pressed=true] .dyt>span{text-decoration:line-through}
+.dyd{display:flex;gap:3px;flex:none}.dyd i{width:7px;height:7px;border-radius:50%;background:#e4d9c5}.dyd i.on{background:#c9ad8f}
+.dyadd{background:#fffdf8;border:1px solid #e4d9c5;border-radius:24px;padding:16px;margin-top:18px;display:grid;gap:10px}.dyadd input{box-sizing:border-box;width:100%;min-width:0;font:inherit;padding:12px;border-radius:14px;border:1px solid #e4d9c5;background:#f7f2e9}.dyadd .row{margin:0}.dyline{display:flex;justify-content:space-between;align-items:center;gap:10px}.dyline input{width:130px}
+.dychips{display:flex;flex-wrap:wrap;gap:8px}.dychips button{flex:none;border-radius:20px;padding:9px 14px}
+</style>
+<script>
+(()=>{
+let sel=null,editing=false,draft={text:'',time:'',w:2,daily:false},err='';
+const today=()=>iso(new Date());
+const D=()=>{data.diary=data.diary||{};data.diary.routine=data.diary.routine||[];data.diary.days=data.diary.days||{};return data.diary};
+const dayOf=d=>D().days[d]||{tasks:[],done:{}};
+const edit=d=>{const x=D().days[d]=D().days[d]||{tasks:[],done:{}};return x};
+const list=d=>[...D().routine.filter(t=>t.from<=d&&(!t.to||d<=t.to)),...dayOf(d).tasks].sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+const score=d=>{const l=list(d),all=l.reduce((t,x)=>t+x.w,0);return all?Math.round(100*l.reduce((t,x)=>t+(dayOf(d).done[x.id]?x.w:0),0)/all):null};
+const IMP={1:'Low',2:'Medium',3:'High'};
+const words=(s,d)=>s===null?'Add a few things to plan your day.':d>today()?'Planned and ready.':s===100?'Everything ticked off. Lovely work.':s>=75?'A strong day.':s>=40?'Good progress.':s>0?'A start still counts.':d<today()?'A quiet day. Today is a fresh page.':'Tick off your first one.';
+function view(){const d=sel||today(),s=score(d),l=list(d),done=dayOf(d).done,future=d>today(),mon=monday(d),C=2*Math.PI*50;
+ const week=[0,1,2,3,4,5,6].map(i=>{const x=add(mon,i),v=x>today()?null:score(x);return`<button type="button" data-dy="day" data-v="${x}" aria-pressed="${x===d}" aria-label="${nice(x)}${v===null?'':', score '+v}">${'MTWTFSS'[i]}<b>${+x.slice(8)}</b>${v===null?'&middot;':v}</button>`}).join('');
+ const part=t=>!t.time?'Any time':t.time<'12:00'?'Morning':t.time<'17:00'?'Afternoon':'Evening';
+ let head='',rows='';l.forEach(t=>{const p=part(t);if(p!==head){head=p;rows+=`<p class="dyh">${p}</p>`}
+  rows+=`<div class="dyrow"><button type="button" class="dytick" data-dy="tick" data-v="${t.id}" aria-pressed="${!!done[t.id]}" ${future?'disabled':''}><span class="dyo"></span><span class="dyt"><span>${esc(t.text)}</span><small>${[t.time,IMP[t.w]+' importance',t.from&&'Daily'].filter(Boolean).join(' · ')}</small></span><span class="dyd" aria-hidden="true">${[1,2,3].map(i=>`<i class="${i<=t.w?'on':''}"></i>`).join('')}</span></button>${editing?`<button type="button" data-dy="del" data-v="${t.id}">Remove</button>`:''}</div>`});
+ const starters=[['Make the bed',1],['Training session',3],['Top task for work or study',3],['Read for 10 minutes',1],['Plan tomorrow',2],['Lights out on time',2]].filter(x=>!l.some(t=>t.text===x[0]));
+ return`<div class="dy"><div class="dynav"><button type="button" data-dy="shift" data-v="-1" aria-label="Previous day">&lsaquo;</button><strong>${d===today()?'Today':nice(d)}</strong><button type="button" data-dy="shift" data-v="1" aria-label="Next day">&rsaquo;</button></div><div class="dyweek">${week}</div>
+ <div class="dyscore" role="status"><svg viewBox="0 0 120 120" aria-label="${s===null||future?'No score yet':'Score '+s+' out of 100'}" role="img"><circle cx="60" cy="60" r="50" fill="none" stroke="#e4d9c5" stroke-width="11"/>${s&&!future?`<circle cx="60" cy="60" r="50" fill="none" stroke="#c9ad8f" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C*s/100} ${C}" transform="rotate(-90 60 60)"/>`:''}<text x="60" y="66" text-anchor="middle">${s===null||future?'--':s}</text><text x="60" y="84" text-anchor="middle" style="font:11px Inter,sans-serif">out of 100</text></svg><div><p class="soft">${d<today()?'Day score':future?'Coming up':'Score so far'}</p><p><strong>${words(s,d)}</strong></p><p class="soft">${l.length?`${l.filter(t=>done[t.id]).length} of ${l.length} done`:''}</p></div></div>
+ ${rows}${l.length?`<button type="button" class="quiet" data-dy="edit" style="width:100%">${editing?'Finished editing':'Edit list'}</button>`:''}
+ <form class="dyadd" id="dyform" novalidate><input id="dytext" maxlength="60" placeholder="Add something to your day" aria-label="Task" value="${esc(draft.text)}"><div class="dyline"><span>Importance</span></div><div class="row small">${[1,2,3].map(i=>btn(`data-dy="imp" data-v="${i}"`,IMP[i],draft.w===i)).join('')}</div><label class="dyline">Time, if you like<input id="dytime" type="time" value="${draft.time}"></label><div class="row small">${btn('data-dy="daily" data-v="0"','This day only',!draft.daily)}${btn('data-dy="daily" data-v="1"','Every day',draft.daily)}</div>${err?`<p role="alert" style="color:#8c3b2a;margin:0">${err}</p>`:''}<button class="primary" style="margin:0">Add</button></form>
+ ${starters.length&&l.length<4?`<p class="dyh">Quick daily ideas</p><div class="dychips">${starters.map(x=>`<button type="button" data-dy="starter" data-v="${esc(x[0])}" data-w="${x[1]}">+ ${x[0]}</button>`).join('')}</div>`:''}
+ <p class="soft">High importance counts three times as much as low. The score is about your ticked list, not your worth.</p></div>`}
+views.diary=view;
+const nav=document.querySelector('nav'),more=nav.querySelector('[data-tab=more]');more.insertAdjacentHTML('beforebegin','<button data-tab="diary">Diary</button>');
+const before=render;render=function(){before();if(tab==='diary'){document.getElementById('view').innerHTML=view();document.getElementById('title').textContent='Diary'}nav.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab))};
+const put=(text,w,time,daily)=>{const d=sel||today(),t={id:'t'+Date.now()+Math.floor(Math.random()*1e4),text,w,time};if(daily)D().routine.push({...t,from:d});else edit(d).tasks.push(t)};
+document.addEventListener('input',e=>{if(e.target.id==='dytext')draft.text=e.target.value;if(e.target.id==='dytime')draft.time=e.target.value});
+document.addEventListener('submit',e=>{if(e.target.id!=='dyform')return;e.preventDefault();const text=draft.text.trim();if(!text){err='Type what you want to do first.';render();return}put(text,draft.w,draft.time,draft.daily);draft={text:'',time:'',w:2,daily:draft.daily};err='';save();render()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dy]');if(!b)return;const k=b.dataset.dy,v=b.dataset.v,d=sel||today();
+ if(k==='day'){sel=v;editing=false}else if(k==='shift'){sel=add(d,+v);editing=false}else if(k==='imp')draft.w=+v;else if(k==='daily')draft.daily=v==='1';else if(k==='edit')editing=!editing;
+ else if(k==='tick'){const x=edit(d);if(x.done[v])delete x.done[v];else x.done[v]=true}
+ else if(k==='starter')put(v,+b.dataset.w,'',true)
+ else if(k==='del'){const r=D().routine.find(t=>t.id===v);if(r){if(r.from>=d)D().routine=D().routine.filter(t=>t!==r);else r.to=add(d,-1)}const x=edit(d);x.tasks=x.tasks.filter(t=>t.id!==v);delete x.done[v]}
+ save();render()});
+document.addEventListener('click',e=>{if(e.target.closest('nav [data-tab=diary]')){sel=null;editing=false;render();scrollTo(0,0)}});
 render();
 })();
 </script>
