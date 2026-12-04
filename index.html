@@ -594,7 +594,7 @@ function setup(){
  +step('Create your profile','Saved with your app data. This is not an online account.',`${input('gname','Name','text',data.name,'maxlength="24" autocomplete="given-name"')}${input('gmail','Email','email',p.email,'autocomplete="email"')}`)
  +step('About you','You need to be 16 or over.',`<label class="f">Gender<select id="ggender"><option>Prefer not to say</option><option>Female</option><option>Male</option><option>Another gender</option></select></label><p class="glabel">Birthday</p><div class="wheels" id="wdob"></div>`)
  +step('Your measurements','',`<div class="mhead"><p class="glabel">Weight</p><div class="row small" id="uw"><button type="button" data-u="kg">kg</button><button type="button" data-u="lb">lb</button></div></div><div class="wheels" id="wkg"></div><div class="mhead"><p class="glabel">Height</p><div class="row small" id="uh"><button type="button" data-u="cm">cm</button><button type="button" data-u="ft">ft and in</button></div></div><div class="wheels" id="wcm"></div>`)
- +step('Choose your plan','Setstride gives estimates, not medical advice.',`<label class="plan"><input type="radio" name="plan" value="Basic" checked><span><strong>Basic</strong><em>Free</em><small>Everything in the app today.</small></span></label><label class="plan"><input type="radio" name="plan" value="Plus"><span><strong>Plus</strong><em>€4.99 a month or €44.99 a year</em><small>Plans, weekly report, graphs, targets, meals and recap card templates. Free preview while testing. No charge. Under 18? Ask a parent or guardian first.</small></span></label>`)
+ +step('Choose your plan','Setstride gives estimates, not medical advice.',`<label class="plan"><input type="radio" name="plan" value="Basic" checked><span><strong>Basic</strong><em>Free</em><small>Everything in the app today.</small></span></label><label class="plan"><input type="radio" name="plan" value="Plus"><span><strong>Plus</strong><em>€4.99 a month or €29.99 a year</em><small>Plans, weekly report, graphs, targets, meals and recap card templates. Free preview while testing. No charge. Under 18? Ask a parent or guardian first.</small></span></label>`)
  +`<p class="err" role="alert"></p><div class="gnav"><button type="button" id="gback">Back</button><button class="primary" id="gnext">Next</button></div><button type="button" class="quiet" id="glater" style="width:100%">Not now</button>`);
  g.querySelector('form>.err:last-child')?.remove();
 
@@ -642,8 +642,8 @@ if(data.lock){delete data.lock;save()}if(!data.profile)setup();
 let pane='plan',buying=false,bill='year';
 // Paste the payment provider's hosted checkout links here when they exist.
 const PAY={month:'',year:''};
-function checkout(){const y=bill==='year',price=y?'€44.99':'€4.99',link=PAY[bill];
- return`<div class="card" style="margin-top:46px"><h2>Choose how to pay</h2><div class="row small">${btn('data-bill="month"','Monthly<br><small>€4.99</small>',!y)}${btn('data-bill="year"','Yearly<br><small>€44.99, save 25%</small>',y)}</div></div><div class="card"><h2>Your order</h2><div class="item"><div>Setstride Plus, ${y?'yearly':'monthly'}</div><strong>${price}</strong></div><p class="soft">${y?'Works out at about €3.75 a month. Billed once a year':'Billed every month'} until you cancel.</p>${adult()?'':'<p><b>Under 18? A parent or guardian needs to make the purchase.</b></p>'}${link?`<a class="primary" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" href="${link}" target="_blank" rel="noopener">Continue to secure payment</a>`:'<p><strong>Payments are not live yet.</strong> You will not be charged, and no card details are needed.</p><button class="primary" data-pset="on">Preview Plus free</button>'}<button class="quiet" data-buy="0" style="width:100%">Back</button></div>`}
+function checkout(){const y=bill==='year',price=y?'€29.99':'€4.99',link=PAY[bill];
+ return`<div class="card" style="margin-top:46px"><h2>Choose how to pay</h2><div class="row small">${btn('data-bill="month"','Monthly<br><small>€4.99</small>',!y)}${btn('data-bill="year"','Yearly<br><small>€29.99, save 50%</small>',y)}</div></div><div class="card"><h2>Your order</h2><div class="item"><div>Setstride Plus, ${y?'yearly':'monthly'}</div><strong>${price}</strong></div><p class="soft">${y?'Works out at about €2.50 a month. Billed once a year':'Billed every month'} until you cancel.</p>${adult()?'':'<p><b>Under 18? A parent or guardian needs to make the purchase.</b></p>'}${link?`<a class="primary" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" href="${link}" target="_blank" rel="noopener">Continue to secure payment</a>`:'<p><strong>Payments are not live yet.</strong> You will not be charged, and no card details are needed.</p><button class="primary" data-pset="on">Preview Plus free</button>'}<button class="quiet" data-buy="0" style="width:100%">Back</button></div>`}
 const on=()=>data.plus??!!(data.profile&&data.profile.wantsPlus);
 const adult=()=>{const d=data.profile&&data.profile.dob;if(!d)return false;const t=new Date();t.setFullYear(t.getFullYear()-18);return new Date(d+'T00:00')<=t};
 const now=()=>iso(new Date()),r1=n=>Math.round(n*10)/10;
@@ -684,7 +684,7 @@ function meals(){const all=window.MEALS||[],g=['Strength','Running','Everyday'].
  if(!adult())return goal+recipes+'<p class="soft">The weekly meal plan and shopping list are for over-18s with a birthday saved in setup.</p>';
  return goal+card('Your week',week.map(w=>`<div class="item"><div><strong>${w[0]}</strong><div class="soft">${w[1][1]}<br>${w[2][1]}</div></div></div>`).join('')+'<p class="soft">Two meal ideas a day, not everything you need to eat. Check labels for allergens.</p>')+card('Shopping list',Object.keys(need).sort().map(k=>`<label class="item" style="justify-content:flex-start;gap:10px"><input type="checkbox" style="width:auto">${k} <span class="soft">in ${need[k]} meal${need[k]>1?'s':''}</span></label>`).join(''))+recipes}
 const PANES={plan:['Plan',plan],report:['Review',report],graphs:['Graphs',graphs],targets:['Targets',targets],food:['Meals',meals]};
-views.plus=()=>{if(!on()&&buying)return checkout();if(!on())return`<div class="card" style="margin-top:46px"><h2>Setstride Plus</h2><p><strong>€4.99 a month</strong> or <strong>€44.99 a year</strong></p>${['Hybrid week plan','8-week goal plans','Weekly review','Progress graphs','Next-session targets','Last-time numbers during workouts','Shoe wear alerts','Recipes, meal plan and shopping list','Recap card templates'].map(t=>`<div class="item">${t}</div>`).join('')}<button class="primary" data-buy="1">Get Plus</button><p class="soft">Free to preview while testing. Nothing is charged.</p></div>`;
+views.plus=()=>{if(!on()&&buying)return checkout();if(!on())return`<div class="card" style="margin-top:46px"><h2>Setstride Plus</h2><p><strong>€4.99 a month</strong> or <strong>€29.99 a year</strong></p>${['Run plans around leg day','Hybrid week plan','8-week goal plans','Weekly review','Progress graphs','Next-session targets','Last-time numbers during workouts','Shoe wear alerts','Recipes, meal plan and shopping list','Recap card templates'].map(t=>`<div class="item">${t}</div>`).join('')}<button class="primary" data-buy="1">Get Plus</button><p class="soft">Free to preview while testing. Nothing is charged.</p></div>`;
  return`<div class="row small" style="margin-top:46px">${Object.entries(PANES).map(([k,v])=>btn(`data-pane="${k}"`,v[0],pane===k)).join('')}</div>${PANES[pane][1]()}<button class="quiet" data-pset="off" style="width:100%">Turn off Plus preview</button>`};
 const tile='<button class="menu" data-tab="plus" style="margin-top:46px"><span><strong>Setstride Plus</strong><br><span class="soft">Plans, reports and graphs</span></span><span>&rsaquo;</span></button>';
 const more=views.more;views.more=()=>tile+more().replace('margin-top:46px','margin-top:0');
@@ -1012,6 +1012,236 @@ const before=render;render=function(){before();if(tab!=='train'||!data.active||!
   const tip=c.querySelector('p.soft');const d=document.createElement('div');d.className='lt';d.innerHTML=`<p><strong>Last time, ${esc(nice(p.e.date))}</strong></p><p class="soft">${p.x.sets.map(q=>show(q,bw)).join('<br>')}</p><p><strong>Try today: ${show(t,bw)}</strong></p><button type="button" data-lt="${i}">Use this for my sets</button>`;
   if(tip)tip.replaceWith(d);else c.querySelector('h2').after(d)})};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lt]');if(!b||!data.active)return;const x=data.active.ex[+b.dataset.lt],p=find(x.name);if(!p)return;x.sets.forEach((q,j)=>{if(q.done)return;const t=next(p.x.sets[Math.min(j,p.x.sets.length-1)],+p.x.eff||0);q.kg=t.kg||'';q.reps=t.reps});save();render();say('Sets updated.')});
+render();
+})();
+</script>
+<style>
+.pl{background:#fffdf8;border:1px solid #e4d9c5;border-radius:20px;padding:16px;margin:12px 0}
+.pl small.k{display:block;color:#64635f;font-size:.8rem}
+.pl h2{margin:2px 0 4px!important;font-size:1.35rem}
+.pl p{margin:4px 0}
+#view .pl .primary{margin-top:12px}
+.gl{display:grid;grid-template-columns:46px 1fr auto;gap:10px;align-items:center;margin-top:10px;font-size:.87rem}
+.gl .gsg{display:flex;gap:4px}.gl .gsg i{flex:1;height:8px;border-radius:4px;background:#ebe1d0}.gl .gsg i.on{background:#c9ad8f}
+.stp{display:flex;justify-content:space-between;align-items:center;margin-top:10px}.stp div{display:flex;align-items:center;gap:12px}#view .stp button{width:44px;padding:0}
+.res{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin-top:12px}.res b{text-align:right;font-variant-numeric:tabular-nums}
+#bcode{min-height:90px;font-size:.75rem}
+</style>
+<script>
+(()=>{
+const now=()=>iso(new Date());
+const goals=()=>data.goals||(data.goals={runs:Math.max(1,Math.floor((+data.setup?.days||4)/2)),lifts:Math.max(1,Math.ceil((+data.setup?.days||4)/2))});
+const isRun=e=>!!(e.run&&!e.w);
+const isLift=e=>!!(e.w||(!e.run&&/push|pull|leg|full|upper|lower|strength|gym|lift/i.test(e.name)));
+const week=()=>data.log.filter(e=>monday(e.date)===monday(now())&&e.date<=now());
+const days=(list,f)=>list.filter(f).length;
+let editing=false;
+function plan(){
+ const t=now(),g=goals(),w=week(),r=days(w,isRun),l=days(w,isLift),td=entries(t),y=entries(add(t,-1)),ready=readiness(t);
+ const hard=e=>e.effort>=7,hardLegs=y.some(e=>hard(e)&&e.legs&&!isRun(e)),hardRun=y.some(e=>hard(e)&&isRun(e));
+ if(data.active)return{h:data.active.name,why:'You have a workout open.',go:'cont',label:'Continue workout'};
+ if(td.length&&!(data.rp&&window.racePlanToday&&racePlanToday()))return{h:'Done for today',why:'Logged: '+td.map(e=>e.name).join(', ')+'. Eat, sleep and come back fresh.'};
+ if(ready==='Low')return{h:'Rest day',why:'Your check-in is low today. A short walk is plenty.'};
+ const planned=window.racePlanToday&&racePlanToday();if(planned)return planned;
+ const nr=Math.max(0,g.runs-r),nl=Math.max(0,g.lifts-l);
+ if(!nr&&!nl)return{h:'Week complete',why:'You hit both goals. Rest, or add something easy if you feel good.'};
+ const last=[...data.log].filter(e=>e.date<t&&(isRun(e)||isLift(e))).sort((a,b)=>a.date.localeCompare(b.date)).pop();
+ const a=nr/g.runs,b=nl/g.lifts;let run=a>b||(a===b&&!!last&&!isRun(last));
+ if(!nr)run=false;if(!nl)run=true;
+ if(run){const easy=ready==='Fair'||hardLegs||hardRun;return{h:easy?'Easy run, 25 min':'Steady run, 35 min',why:hardLegs?'Your legs worked hard yesterday, so keep it at chat pace.':easy?'Keep it comfortable enough to talk.':`Runs: ${r} of ${g.runs} this week.`,go:'run',label:'Start run'}}
+ let f=recommend();if((hardRun||hardLegs)&&(f==='Legs'||f==='Full body'))f=['Push','Pull'].find(x=>x===recommend())||(y.some(e=>/push/i.test(e.name))?'Pull':'Push');
+ return{h:f+' workout',why:hardRun?'You ran hard yesterday, so today spares your legs.':hardLegs?'Legs get a break after yesterday.':`Lifts: ${l} of ${g.lifts} this week.`,go:'lift',f,label:'Start workout'};
+}
+function weeksHit(){const g=goals(),ok=w=>{const l=data.log.filter(e=>monday(e.date)===w&&e.date<=now());return days(l,isRun)>=g.runs&&days(l,isLift)>=g.lifts};let w=monday(now()),n=ok(w)?1:0;for(let i=1;i<104;i++){if(!ok(add(w,-7*i)))break;n++}return n}
+function cards(){
+ const p=plan(),g=goals(),w=week(),n=weeksHit(),kit=data.kit||'Gym';
+ const bar=(name,done,goal)=>`<div class="gl"><span>${name}</span><span class="gsg">${Array.from({length:goal},(_,i)=>`<i class="${i<done?'on':''}"></i>`).join('')}</span><span class="soft">${done} of ${goal}</span></div>`;
+ const step=(name,k)=>`<div class="stp"><span>${name} a week</span><div>${btn(`data-up="g" data-k="${k}" data-v="-1" aria-label="Fewer ${name}"`,'-')}<b>${g[k]}</b>${btn(`data-up="g" data-k="${k}" data-v="1" aria-label="More ${name}"`,'+')}</div></div>`;
+ return`<section class="pl"><small class="k">Today's plan</small><h2>${esc(p.h)}</h2><p class="soft">${esc(p.why)}</p>${p.go==='lift'?`<div class="row small" style="margin-top:10px">${['Gym','Dumbbells','Bodyweight'].map(x=>btn(`data-up="kit" data-v="${x}"`,x,kit===x)).join('')}</div>`:''}${p.go?`<button type="button" class="primary" data-up="${p.go}" data-v="${p.f||''}">${p.label}</button>`:''}</section>
+ <section class="pl"><small class="k">Weekly goals${n>1?`, ${n} weeks in a row`:''}</small>${bar('Run',days(w,isRun),g.runs)}${bar('Lift',days(w,isLift),g.lifts)}${editing?step('Runs','runs')+step('Lifts','lifts'):''}<button type="button" class="quiet" data-up="edit" style="width:100%;margin-top:8px">${editing?'Done':'Change goals'}</button></section>`;
+}
+/* tools */
+const T={w:'',r:'',kg:100,bar:20,km:5,t:''};
+const secs=s=>{const p=String(s).split(':').map(Number);if(p.some(isNaN)||p.length<2)return 0;return p.length===3?p[0]*3600+p[1]*60+p[2]:p[0]*60+p[1]};
+function bestRun(){let b=null;for(const e of runs()){if(!(e.r.km>=1.5&&e.r.sec>0))continue;const five=e.r.sec*Math.pow(5/e.r.km,1.06);if(!b||five<b.five)b={five,km:e.r.km,t:time(e.r.sec)}}return b}
+const res=a=>`<div class="res">${a.map(x=>`<span>${x[0]}</span><b>${x[1]}</b>`).join('')}</div>`;
+function oneRm(){const w=+T.w,r=+T.r;if(!(w>0&&r>=1&&r<=12))return'<p class="soft">Enter a weight and 1 to 12 reps.</p>';const m=r===1?w:w*(1+r/30),q=x=>(Math.round(x/2.5)*2.5)+' kg';return res([['Estimated one-rep max',Math.round(m)+' kg'],['Heavy, about 85%',q(m*.85)],['Muscle, about 70%',q(m*.7)],['Warm-up, about 50%',q(m*.5)]])}
+function plates(){let side=(+T.kg-+T.bar)/2;if(!(side>=0&&T.kg<=500))return'<p class="soft">Enter a total at least as heavy as the bar.</p>';const out=[];for(const p of [25,20,15,10,5,2.5,1.25]){const n=Math.floor((side+1e-9)/p);if(n){out.push([p+' kg plate',n+' each side']);side-=n*p}}return(out.length?res(out):'<p>Just the bar.</p>')+(side>.01?`<p class="soft">${(side*2).toFixed(2)} kg cannot be made with these plates.</p>`:'')}
+function races(){const km=+T.km,s=secs(T.t);if(!(km>=1&&s>0))return'<p class="soft">Enter a recent hard run, for example 5 km in 26:30.</p>';return res([['5 km',5],['10 km',10],['Half marathon',21.0975],['Marathon',42.195]].map(([n,d])=>{const p=s*Math.pow(d/km,1.06);return[n,`${time(p)} <span class="soft">${time(p/d)}/km</span>`]}))+'<p class="soft">An estimate. Longer races need the training to match.</p>'}
+const num=(k,label,type='number')=>`<label class="f">${label}<input data-tool="${k}" type="${type}" inputmode="${type==='number'?'decimal':'text'}" value="${esc(T[k])}"></label>`;
+views.tools=()=>{if(!T.t){const b=bestRun();if(b){T.km=b.km;T.t=b.t}}return`<div class="card" style="margin-top:46px"><h2>Race predictor</h2>${num('km','Distance in km')}${num('t','Time, as minutes:seconds','text')}<div id="o-race">${races()}</div></div><div class="card"><h2>One-rep max</h2>${num('w','Weight in kg')}${num('r','Reps')}<div id="o-rm">${oneRm()}</div></div><div class="card"><h2>Plate calculator</h2>${num('kg','Total weight in kg')}${num('bar','Bar weight in kg')}<div id="o-pl">${plates()}</div></div>`};
+/* backup */
+views.backup=()=>`<div class="card" style="margin-top:46px"><h2>Keep your training safe</h2><p class="soft">Your entries live on this device. Save a copy now and then, or to move to a new phone.${data.backedUp?' Last copy: '+nice(data.backedUp)+'.':''}</p><button type="button" class="primary" data-up="save">Save a backup file</button><button type="button" data-up="copy" style="width:100%;margin-top:10px">Copy backup code</button></div><div class="card"><h2>Restore</h2><p class="soft">This replaces what is on this device.</p><label class="f">Backup file<input id="bfile" type="file" accept=".json,.txt,application/json"></label><label class="f">Or paste a backup code<textarea id="bcode"></textarea></label><button type="button" data-up="restore" style="width:100%;margin-top:10px">Restore</button></div>`;
+const clean=(v,k)=>typeof v==='string'?(k==='photo'?(/^data:image\/[\w+.-]+;base64,[A-Za-z0-9+/=]+$/.test(v)?v:''):v.replace(/[<>"]/g,'')):Array.isArray(v)?v.map(x=>clean(x)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([a,b])=>[a.replace(/[<>"]/g,''),clean(b,a)])):v;
+let armed='';
+function restore(text,b){let x;try{x=JSON.parse(text)}catch(e){}if(!x||!Array.isArray(x.log)||!Array.isArray(x.sessions))return say('That is not a Setstride backup.');if(armed!==text){armed=text;b.textContent=`Tap again to replace with ${x.log.length} sessions`;return}data=clean(x);armed='';save();tab='week';render();say('Backup restored.')}
+const mark=()=>{data.backedUp=now();save()};
+document.addEventListener('input',e=>{const k=e.target.dataset?.tool;if(!k)return;T[k]=e.target.value;document.getElementById('o-race').innerHTML=races();document.getElementById('o-rm').innerHTML=oneRm();document.getElementById('o-pl').innerHTML=plates()});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-up]');if(!b)return;const k=b.dataset.up,v=b.dataset.v;
+ if(k==='edit')editing=!editing;
+ else if(k==='g'){const g=goals(),q=b.dataset.k;g[q]=Math.min(7,Math.max(1,g[q]+ +v));save()}
+ else if(k==='kit'){data.kit=v;save()}
+ else if(k==='run')tab='live';
+ else if(k==='cont')tab='train';
+ else if(k==='lift'){const[n,reps]=GOAL.Muscle;data.active={name:v+' workout',focus:v,start:Date.now(),ex:LIB[v][data.kit||'Gym'].map(x=>mk(x,n,reps))};tab='train';save()}
+ else if(k==='save'){const text=JSON.stringify(data),name=`setstride-backup-${now()}.json`;try{const f=new File([text],name,{type:'application/json'});if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});mark();render();return say('Backup shared.')}}catch(x){if(x.name==='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click();return say('If no file appeared, use Copy backup code instead.')}
+ else if(k==='copy'){const text=JSON.stringify(data);try{await navigator.clipboard.writeText(text);mark();render();say('Copied. Paste it into your notes to keep it.')}catch(x){const t=document.getElementById('bcode');t.value=text;t.select();say('Select the code and copy it.')}return}
+ else if(k==='restore'){const f=document.getElementById('bfile').files[0],t=document.getElementById('bcode').value.trim();if(!f&&!t)return say('Choose a file or paste a code first.');return restore(f?await f.text():t,b)}
+ render();scrollTo(0,k==='run'||k==='lift'||k==='cont'?0:scrollY);say()});
+/* keep the screen on during a run */
+let lock=null,asking=false;
+async function awake(){const on=tab==='live'&&!!data.live?.since&&document.visibilityState==='visible';if(on&&!lock&&!asking&&navigator.wakeLock){asking=true;try{lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}catch(e){}asking=false}else if(!on&&lock){lock.release().catch(()=>{});lock=null}}
+setInterval(awake,2000);document.addEventListener('visibilitychange',awake);
+const before=render;
+render=function(){before();const v=document.getElementById('view');
+ if(tab==='week'&&day===now()&&(data.setup||data.log.length)){const at=v.querySelector('.head')||v.querySelector('.days');if(at)at.insertAdjacentHTML('afterend',cards());else v.insertAdjacentHTML('afterbegin',cards())}
+ if(tab==='more'){const g=v.querySelector('.grid');if(g)g.insertAdjacentHTML('afterbegin',[['tools','Tools','Race times, max, plates'],['backup','Backup','Keep your data safe']].map(x=>`<button class="wo" data-tab="${x[0]}"><strong>${x[1]}</strong><span>${x[2]}</span></button>`).join(''))}
+ const t={tools:'Tools',backup:'Backup'}[tab];if(t){document.getElementById('title').textContent=t;document.getElementById('sub').textContent='Setstride'}};
+render();
+})();
+</script>
+<style>
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px;text-align:center}
+.cal span{font-size:.72rem;color:#64635f}
+#view .cal button{min-width:0;min-height:40px;padding:0;border-radius:12px;font-size:.85rem}
+#view .cal button.l{background:#c9ad8f;border-color:#c9ad8f}
+#view .cal button.r{border:2px solid #c9ad8f}
+#view .cal button.l.r{box-shadow:inset 0 0 0 2px #fffdf8;border-color:#8f7a60}
+#view .cal button.t{font-weight:700;text-decoration:underline}
+.status b{color:#3f3b36!important}
+.calh{display:flex;justify-content:space-between;align-items:center}#view .calh button{width:44px;padding:0}
+</style>
+<script>
+(()=>{
+const now=()=>iso(new Date());
+const isRun=e=>!!(e.run&&!e.w);
+let newsTab=null,off=0,seen=new Set(data.log.map(e=>e.id)),news=null;
+function records(e){const old=data.log.filter(x=>x.id!==e.id),out=[];
+ if(e.w)for(const x of e.w.ex){const top=s=>Math.max(0,...s.map(q=>+q.kg||0)),was=Math.max(0,...old.filter(o=>o.w).flatMap(o=>o.w.ex.filter(y=>y.name===x.name).map(y=>top(y.sets))));if(was&&top(x.sets)>was)out.push(`${x.name}: ${top(x.sets)} kg, up from ${was} kg`)}
+ if(e.r&&e.r.km>0){const p=old.filter(o=>o.r&&o.r.km>0);if(p.length){const far=Math.max(...p.map(o=>+o.r.km));if(+e.r.km>far)out.push(`Longest run: ${(+e.r.km).toFixed(2)} km`);const q=p.filter(o=>o.r.km>=1&&o.r.sec>0);if(e.r.km>=1&&e.r.sec>0&&q.length){const best=Math.min(...q.map(o=>o.r.sec/o.r.km));if(e.r.sec/e.r.km<best)out.push(`Fastest pace: ${time(e.r.sec/e.r.km)} /km`)}}}
+ return out}
+function calendar(){const t=new Date();const first=new Date(t.getFullYear(),t.getMonth()+off,1,12),start=iso(first),n=new Date(first.getFullYear(),first.getMonth()+1,0).getDate(),lead=(first.getDay()+6)%7;
+ const month=data.log.filter(e=>e.date.slice(0,7)===start.slice(0,7)&&e.date<=now()),km=month.reduce((a,e)=>a+(e.r?+e.r.km||0:0),0);
+ let c=[...'MTWTFSS'].map(x=>`<span>${x}</span>`).join('')+'<span></span>'.repeat(lead);
+ for(let i=0;i<n;i++){const d=add(start,i),l=entries(d),done=d<=now(),cls=[done&&l.some(e=>!isRun(e))&&'l',done&&l.some(isRun)&&'r',d===now()&&'t'].filter(Boolean).join(' ');c+=`<button type="button" class="${cls}" data-open="${d}" aria-label="${nice(d)}, ${l.length} logged">${i+1}</button>`}
+ return`<div class="card" style="margin-top:46px"><div class="calh">${btn('data-u2="m" data-v="-1" aria-label="Previous month"','&lsaquo;')}<strong>${first.toLocaleDateString('en-IE',{month:'long',year:'numeric'})}</strong>${btn('data-u2="m" data-v="1" aria-label="Next month"','&rsaquo;')}</div><div class="cal">${c}</div><p class="soft">Filled is lifting or other training. Outlined is a run.</p><p class="soft">${month.length} session${month.length===1?'':'s'}, ${km.toFixed(1)} km run this month.</p></div>`}
+const lastW=()=>[...data.log].filter(e=>e.w).sort((a,b)=>a.date.localeCompare(b.date)).pop();
+function splits(){const l=data.live;if(!l)return[];const s=l.splits||(l.splits=[]),k=Math.floor(l.m/1000);if(s.length>k)s.length=k;return s}
+const splitHtml=()=>{const s=splits();return s.map((x,i)=>`<div class="item"><span>Km ${i+1}</span><b>${x.p?time(x.p):'--'}</b></div>`).reverse().join('')};
+setInterval(()=>{const l=data.live;if(!l)return;const s=splits(),k=Math.floor(l.m/1000);if(k<=s.length||!l.since)return;
+ const jump=k-s.length>1;while(s.length<k){const prev=s.length?s[s.length-1].at:0,at=lrSec();s.push({at,p:jump?0:at-prev})}save();try{navigator.vibrate?.(200)}catch(e){}
+ const el=document.getElementById('splits');if(el)el.innerHTML=splitHtml()},1000);
+const before=render;
+render=function(){
+ const fresh=data.log.filter(e=>!seen.has(e.id));if(fresh.length===1){const r=records(fresh[0]);if(r.length){news=r;newsTab=null}}seen=new Set(data.log.map(e=>e.id));
+ before();const v=document.getElementById('view');
+ if(tab==='history')v.insertAdjacentHTML('afterbegin',calendar());
+ if(tab==='live'){const at=v.querySelector('.stats');if(at)at.insertAdjacentHTML('afterend',`<div id="splits" style="margin-top:10px">${splitHtml()}</div>`)}
+ if(tab==='train'&&!data.active){const e=lastW(),at=v.querySelector('h2');if(e&&at)at.insertAdjacentHTML('beforebegin',`<button type="button" class="menu" data-u2="again" style="margin-top:12px"><span><strong>Repeat ${esc(e.name)}</strong><br><span class="soft">${nice(e.date)}, ${e.w.ex.length} exercise${e.w.ex.length===1?'':'s'}</span></span><span>&rsaquo;</span></button>`)}
+ if(tab==='week'&&day===now()){const old=!data.backedUp||data.backedUp<add(now(),-30),quiet=data.bkLater&&data.bkLater>add(now(),-30),at=v.querySelectorAll('.pl');
+  if(data.log.length>=10&&old&&!quiet&&at.length)at[at.length-1].insertAdjacentHTML('afterend','<section class="pl"><small class="k">Keep your training safe</small><p class="soft">Save a backup copy so you do not lose your history.</p><div class="row small"><button type="button" data-tab="backup">Back up</button><button type="button" data-u2="later">Later</button></div></section>')}
+ if(news){if(newsTab&&newsTab!==tab)news=null;else newsTab=tab}
+ if(news)v.insertAdjacentHTML('afterbegin',`<section class="pl" role="status" style="margin-top:46px;background:#f3ecdf"><small class="k">New personal record</small>${news.map(x=>`<p><strong>${esc(x)}</strong></p>`).join('')}<button type="button" data-u2="ok" style="width:100%;margin-top:8px">Nice</button></section>`);
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-u2]');if(!b)return;const k=b.dataset.u2;
+ if(k==='m')off=Math.min(0,off+ +b.dataset.v);
+ else if(k==='ok')news=null;
+ else if(k==='later'){data.bkLater=now();save()}
+ else if(k==='again'){const w=lastW();data.active={name:w.name,focus:w.name.replace(/ workout$/,''),start:Date.now(),ex:w.w.ex.map(x=>({...mk(x.name,x.sets.length,10),sets:x.sets.map(q=>({kg:q.kg,reps:q.reps,done:false}))}))};save();scrollTo(0,0)}
+ render()});
+render();
+})();
+</script>
+<style>
+#view{animation:none}#view.in{animation:in .22s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+button{transition:transform .1s ease,background-color .15s ease}button:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){#view.in{animation:none}button{transition:none}}
+.sg{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#view .sg button{width:auto;margin:0;padding:8px 14px;border-radius:99px;font-size:.85rem;min-height:40px}
+#view .link{border:0;background:none;padding:0;min-height:36px;font-size:.85rem;font-weight:600;text-decoration:underline}
+</style>
+<script>
+(()=>{
+const names=()=>[...new Set([...data.log.flatMap(e=>e.w?e.w.ex.map(x=>x.name):[]),...Object.values(LIB).flatMap(f=>Object.values(f).flat())])];
+const hist=n=>data.log.filter(e=>e.w).map(e=>({d:e.date,x:e.w.ex.find(x=>x.name===n)})).filter(o=>o.x&&o.x.sets.length).sort((a,b)=>a.d.localeCompare(b.d));
+const top=s=>Math.max(0,...s.map(q=>+q.kg||0)),reps=s=>Math.max(0,...s.map(q=>+q.reps||0));
+let ex='',q='';
+function chart(v,unit){if(v.length<2)return'<p class="soft">Do this once more to see a line.</p>';const lo=Math.min(...v),hi=Math.max(...v),r=hi-lo||1,pts=v.map((y,i)=>`${6+i*288/(v.length-1)},${74-(y-lo)/r*64}`).join(' ');return`<svg viewBox="0 0 300 84" style="height:auto;background:none" role="img" aria-label="From ${v[0]} to ${v.at(-1)} ${unit}"><polyline points="${pts}" fill="none" stroke="#c9ad8f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><p class="soft">${v[0]} ${unit} to ${v.at(-1)} ${unit}</p>`}
+const rows=()=>{const l=names().map(n=>({n,h:hist(n)})).filter(o=>o.h.length&&o.n.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>b.h.at(-1).d.localeCompare(a.h.at(-1).d));return l.map(o=>`<button type="button" class="menu" data-u3="ex" data-v="${esc(o.n)}"><span><strong>${esc(o.n)}</strong><br><span class="soft">${o.h.length} time${o.h.length===1?'':'s'}, last ${nice(o.h.at(-1).d)}</span></span><span>&rsaquo;</span></button>`).join('')||'<p class="soft">Finish a workout and your exercises show up here.</p>'};
+views.exercises=()=>`<div style="margin-top:46px"><label class="f">Search<input id="exq" type="text" value="${esc(q)}"></label></div><div id="exl" style="margin-top:12px">${rows()}</div>`;
+views.exercise=()=>{const h=hist(ex),w=h.some(o=>top(o.x.sets)>0),v=h.slice(-12).map(o=>w?top(o.x.sets):reps(o.x.sets));return`<div class="card" style="margin-top:46px"><h2>${esc(ex)}</h2><p class="soft">${w?'Heaviest weight each time':'Most reps each time'}</p>${chart(v,w?'kg':'reps')}</div>${[...h].reverse().slice(0,20).map(o=>`<div class="item"><div>${nice(o.d)}<div class="soft">${o.x.sets.map(s=>(+s.kg?+s.kg+' kg x ':'')+(+s.reps||0)+(+s.kg?'':' reps')).join(', ')}</div></div></div>`).join('')}`};
+function suggest3(input){const box=document.getElementById('exsg');if(!box)return;const s=input.value.trim().toLowerCase();box.innerHTML=s?names().filter(n=>n.toLowerCase().includes(s)&&n.toLowerCase()!==s).slice(0,5).map(n=>`<button type="button" data-u3="fill" data-v="${esc(n)}">${esc(n)}</button>`).join(''):''}
+document.addEventListener('input',e=>{if(e.target.id==='exname')suggest3(e.target);if(e.target.id==='exq'){q=e.target.value;document.getElementById('exl').innerHTML=rows()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-u3]');if(!b)return;const k=b.dataset.u3,v=b.dataset.v;
+ if(k==='fill'){const i=document.getElementById('exname');i.value=v;document.getElementById('exsg').innerHTML='';return}
+ ex=v;tab='exercise';render();scrollTo(0,0)});
+let was=tab;const before=render;
+render=function(){before();const v=document.getElementById('view');
+ const i=document.getElementById('exname');if(i&&!document.getElementById('exsg'))(i.closest('label')||i).insertAdjacentHTML('afterend','<div id="exsg" class="sg"></div>');
+ if(tab==='train'&&data.active)v.querySelectorAll('section.card').forEach((c,n)=>{const x=data.active.ex[n];if(x&&hist(x.name).length)c.querySelector('h2').insertAdjacentHTML('afterend',`<button type="button" class="link" data-u3="ex" data-v="${esc(x.name)}">See history</button>`)});
+ if(tab==='more'){const g=v.querySelector('.grid');if(g)g.insertAdjacentHTML('afterbegin','<button class="wo" data-tab="exercises"><strong>Exercises</strong><span>Your progress on each lift</span></button>')}
+ const t={exercises:'Exercises',exercise:'Progress'}[tab];if(t){document.getElementById('title').textContent=t;document.getElementById('sub').textContent='Setstride'}
+ if(was!==tab){was=tab;v.classList.remove('in');void v.offsetWidth;v.classList.add('in')}};
+render();
+})();
+</script>
+<style>.wk{margin-top:10px}.wk .item{margin-bottom:8px;align-items:flex-start}.wk .item>span{flex:0 0 40px;font-weight:600}.wk .item div{flex:1}.wk .item.t{border:2px solid #c9ad8f}.wk .item.off{opacity:.65}</style>
+<script>
+(()=>{
+const now=()=>iso(new Date());
+const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const G={'5k':{km:5,peak:7,weeks:8},'10k':{km:10,peak:12,weeks:10},'Half marathon':{km:21.1,peak:18,weeks:12}};
+const longest=()=>Math.max(0,...data.log.filter(e=>e.r&&e.date>=add(now(),-60)).map(e=>+e.r.km||0));
+let form=null,view=null,armed=false;
+const defaults=()=>({goal:'5k',long:Math.max(2,Math.round(longest()||3)),runs:3,lifts:3,leg:0,day:5});
+const gap=(a,b)=>Math.min((a-b+7)%7,(b-a+7)%7);
+function layout(p){const w=Array.from({length:7},()=>({}));const L=p.leg,S=p.day;
+ w[S].run='long';if(p.lifts)w[L].lift='Legs';
+ const free=()=>[0,1,2,3,4,5,6].filter(i=>!w[i].run);
+ if(p.runs>=3){const q=free().filter(i=>i!==S&&(!p.lifts||gap(i,L)>1)&&gap(i,S)>1).sort((a,b)=>gap(b,S)-gap(a,S))[0];if(q!=null)w[q].run='quality'}
+ const placed=()=>w.filter(x=>x.run).length;
+ while(placed()<p.runs){const c=free().filter(i=>!p.lifts||i!==L);const score=i=>Math.min(...w.map((x,j)=>x.run?gap(i,j):9))*2+(p.lifts&&gap(i,L)>0?1:0);const i=c.sort((a,b)=>score(b)-score(a))[0];if(i==null)break;w[i].run='easy'}
+ const other=['Push','Pull','Full body'];let n=1,k=0;
+ while(n<p.lifts){const c=[0,1,2,3,4,5,6].filter(i=>!w[i].lift);if(!c.length)break;
+  const score=i=>(w[i].run==='long'?-20:w[i].run==='quality'?-4:w[i].run?0:2)+Math.min(...w.map((x,j)=>x.lift?gap(i,j):4))*2;
+  const i=c.sort((a,b)=>score(b)-score(a))[0];if(w.filter(x=>!x.run&&!x.lift).length<=1&&!w[i].run){const j=c.find(j=>w[j].run&&w[j].run!=='long');if(j==null)break;w[j].lift=other[k++%2]}else w[i].lift=other[k++%2];n++}
+ return w}
+function longKm(p,i){const g=G[p.goal],total=g.weeks;let v=p.long,build=p.long;for(let n=1;n<=i;n++){if(n===total-1){v=build*.55}else if((n+1)%4===0){v=build*.75}else{build=Math.min(Math.max(g.peak,p.long),build+Math.min(1.5,Math.max(.5,build*.12)));v=build}}return Math.round(v*2)/2}
+function pace(f){let best=0;for(const e of data.log)if(e.r&&e.r.km>=1.5&&e.r.sec>0){const s=e.r.sec*Math.pow(5/e.r.km,1.06)/5;if(!best||s<best)best=s}return best?`, about ${time(best*f)} /km`:''}
+function session(p,i,dow){const s=layout(p)[dow],total=G[p.goal].weeks,out=[],long=longKm(p,i),light=i===total-1||i===total-2;
+ if(s.run==='long')out.push(i===total-1?{run:1,t:`Race or time trial, ${G[p.goal].km} km`,s:'Start slower than feels natural.'}:{run:1,t:`Long run, ${long} km`,s:'Easy, you can talk'+pace(1.3)});
+ if(s.run==='easy')out.push({run:1,t:`Easy run, ${Math.max(2,Math.round(long*(light?.4:.55)*2)/2)} km`,s:'Chat pace'+pace(1.3)});
+ if(s.run==='quality'){if(i<2||light)out.push({run:1,t:`Easy run with strides, ${Math.max(2,Math.round(long*.5*2)/2)} km`,s:'Finish with 4 relaxed 20 second pick-ups'});else if(i%2)out.push({run:1,t:`Tempo, ${Math.min(30,12+i*2)} min`,s:'Comfortably hard, after a 10 min jog'+pace(1.1)});else out.push({run:1,t:`Intervals, ${Math.min(8,3+Math.floor(i/2))} x 3 min`,s:'Hard, with 2 min easy between'+pace(1.0)})}
+ if(s.lift&&!(i===total-1&&(s.lift==='Legs'||dow>=p.day-1)))out.push({f:s.lift,t:`${s.lift} workout`,s:s.lift==='Legs'&&i===total-2?'Keep it light, race is close':'Leave a rep or two in the tank'});
+ return out}
+const idx=p=>Math.floor((new Date(monday(now())+'T12:00')-new Date(p.start+'T12:00'))/6048e5+.01);
+const done=(d,x)=>entries(d).some(e=>x.run?!!(e.run&&!e.w):!!(e.w||!e.run));
+window.racePlanToday=()=>{const p=data.rp;if(!p||!plus())return null;const i=idx(p);if(i<0||i>=G[p.goal].weeks)return null;const dow=(new Date().getDay()+6)%7,l=session(p,i,dow),head=`Week ${i+1} of your ${p.goal} plan. `;
+ if(!l.length)return{h:'Rest day',why:head+'Rest is part of the plan.'};
+ const todo=l.find(x=>!done(now(),x));if(!todo)return{h:'Done for today',why:head+'Plan sessions complete.'};
+ return{h:todo.t,why:head+todo.s+(l.length>1?'. Also today: '+l.filter(x=>x!==todo).map(x=>x.t).join(', '):''),go:todo.run?'run':'lift',f:todo.f,label:todo.run?'Start run':'Start workout'}};
+const plus=()=>data.plus??!!(data.profile&&data.profile.wantsPlus);
+const pick=(label,k,opts)=>`<p style="margin-top:14px">${label}</p><div class="row small" style="flex-wrap:wrap">${opts.map(([v,t])=>btn(`data-u4="set" data-k="${k}" data-v="${v}"`,t,String(form[k])===String(v))).join('')}</div>`;
+function weekList(p,i){const mon=add(p.start,i*7),today=now();return`<div class="wk">${DN.map((n,d)=>{const date=add(mon,d),l=session(p,i,d);return`<div class="item ${date===today?'t':''} ${l.length?'':'off'}"><span>${n}</span><div>${l.length?l.map(x=>`<strong>${esc(x.t)}</strong><br><span class="soft">${esc(x.s)}${date<=today&&done(date,x)?'. Done':''}</span>`).join('<br>'):'<span class="soft">Rest</span>'}</div></div>`}).join('')}</div>`}
+views.race=()=>{const p=data.rp;
+ if(!p){form=form||defaults();const g=G[form.goal],short=longKm(form,g.weeks-3)<g.peak*.85;
+  return`<div class="card" style="margin-top:46px"><h2>Build your plan</h2><p class="soft">Runs are placed around your leg day, so hard sessions do not stack.</p>${pick('Goal','goal',Object.keys(G).map(k=>[k,k]))}${pick('Runs a week','runs',[[2,2],[3,3],[4,4]])}${pick('Lifts a week','lifts',[[1,1],[2,2],[3,3],[4,4]])}${pick('Leg day','leg',DN.map((n,i)=>[i,n]))}${pick('Long run day','day',DN.map((n,i)=>[i,n]))}<label class="f">Longest comfortable run now, km<input id="rlong" type="number" min="1" max="40" step="0.5" value="${form.long}"></label>${form.leg==form.day?'<p class="soft">Pick different days for legs and your long run.</p>':gap(+form.leg,+form.day)===1?'<p class="soft">Your long run is next to leg day. Two days apart is better.</p>':''}${short?`<p class="soft">${form.goal} is a big step from ${form.long} km in ${g.weeks} weeks. Consider a shorter goal first.</p>`:''}<button type="button" class="primary" data-u4="make">Create ${g.weeks}-week plan</button></div><p class="soft">A general guide, not coaching or medical advice. Stop if something hurts.</p>`}
+ const total=G[p.goal].weeks,cur=Math.min(total-1,Math.max(0,idx(p)));if(view==null)view=cur;const open=plus()||view===0;
+ return`<div class="card" style="margin-top:46px"><div class="calh">${btn('data-u4="w" data-v="-1" aria-label="Previous week"','&lsaquo;')}<strong>${esc(p.goal)}, week ${view+1} of ${total}</strong>${btn('data-u4="w" data-v="1" aria-label="Next week"','&rsaquo;')}</div></div>${open?weekList(p,view):'<div class="card"><p>Week 1 is free. The full plan is part of Setstride Plus.</p><button type="button" class="primary" data-tab="plus">See Plus</button></div>'}<button type="button" class="quiet" data-u4="end" style="width:100%">${armed?'Tap again to end this plan':'End plan'}</button>`};
+document.addEventListener('input',e=>{if(e.target.id==='rlong'&&form)form.long=e.target.value});
+document.addEventListener('change',e=>{if(e.target.id==='rlong'&&form){form.long=Math.min(40,Math.max(1,+e.target.value||3));render()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-u4]');if(!b)return;const k=b.dataset.u4,v=b.dataset.v;
+ if(k==='set')form[b.dataset.k]=b.dataset.k==='goal'?v:+v;
+ else if(k==='make'){if(form.leg==form.day)return say('Pick different days for legs and your long run.');data.rp={...form,long:Math.min(40,Math.max(1,+form.long||3)),start:monday(now())};data.goals={runs:data.rp.runs,lifts:data.rp.lifts};view=0;save();scrollTo(0,0)}
+ else if(k==='w')view=Math.min(G[data.rp.goal].weeks-1,Math.max(0,view+ +v));
+ else if(k==='end'){if(!armed){armed=true}else{delete data.rp;armed=false;form=null;view=null;save()}}
+ render()});
+const before=render;
+render=function(){if(tab!=='race'){view=null;armed=false}before();const v=document.getElementById('view');
+ if(tab==='more'){const g=v.querySelector('.grid');if(g)g.insertAdjacentHTML('afterbegin','<button class="wo" data-tab="race"><strong>Run plans</strong><span>Built around leg day</span></button>')}
+ if(tab==='train'&&!data.active){const at=v.querySelector('h2');if(at)at.insertAdjacentHTML('beforebegin','<button type="button" class="menu" data-tab="race" style="margin-top:12px"><span><strong>Run plans</strong><br><span class="soft">5k to half marathon, built around leg day</span></span><span>&rsaquo;</span></button>')}
+ if(tab==='race'){document.getElementById('title').textContent='Run plan';document.getElementById('sub').textContent='Setstride'}};
+window.rpTest={layout,longKm,G};
 render();
 })();
 </script>
