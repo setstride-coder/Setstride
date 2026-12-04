@@ -1190,7 +1190,7 @@ render();
 (()=>{
 const now=()=>iso(new Date());
 const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-const G={'5k':{km:5,peak:7,weeks:8},'10k':{km:10,peak:12,weeks:10},'Half marathon':{km:21.1,peak:18,weeks:12}};
+const G={'5k':{km:5,peak:7,weeks:8},'10k':{km:10,peak:12,weeks:10},'Half marathon':{km:21.1,peak:18,weeks:12},Marathon:{km:42.2,peak:32,weeks:18}};
 const longest=()=>Math.max(0,...data.log.filter(e=>e.r&&e.date>=add(now(),-60)).map(e=>+e.r.km||0));
 let form=null,view=null,armed=false;
 const defaults=()=>({goal:'5k',long:Math.max(2,Math.round(longest()||3)),runs:3,lifts:3,leg:0,day:5});
@@ -1206,11 +1206,11 @@ function layout(p){const w=Array.from({length:7},()=>({}));const L=p.leg,S=p.day
   const score=i=>(w[i].run==='long'?-20:w[i].run==='quality'?-4:w[i].run?0:2)+Math.min(...w.map((x,j)=>x.lift?gap(i,j):4))*2;
   const i=c.sort((a,b)=>score(b)-score(a))[0];if(w.filter(x=>!x.run&&!x.lift).length<=1&&!w[i].run){const j=c.find(j=>w[j].run&&w[j].run!=='long');if(j==null)break;w[j].lift=other[k++%2]}else w[i].lift=other[k++%2];n++}
  return w}
-function longKm(p,i){const g=G[p.goal],total=g.weeks;let v=p.long,build=p.long;for(let n=1;n<=i;n++){if(n===total-1){v=build*.55}else if((n+1)%4===0){v=build*.75}else{build=Math.min(Math.max(g.peak,p.long),build+Math.min(1.5,Math.max(.5,build*.12)));v=build}}return Math.round(v*2)/2}
+function longKm(p,i){const g=G[p.goal],total=g.weeks;let v=p.long,build=p.long;for(let n=1;n<=i;n++){if(n===total-1){v=build*.55}else if(g.km>40&&n>=total-3){v=build*(n===total-3?.7:.5)}else if((n+1)%4===0){v=build*.75}else{build=Math.min(Math.max(g.peak,p.long),build+Math.min(1.5,Math.max(.5,build*.12)));v=build}}return Math.round(v*2)/2}
 function pace(f){let best=0;for(const e of data.log)if(e.r&&e.r.km>=1.5&&e.r.sec>0){const s=e.r.sec*Math.pow(5/e.r.km,1.06)/5;if(!best||s<best)best=s}return best?`, about ${time(best*f)} /km`:''}
 function session(p,i,dow){const s=layout(p)[dow],total=G[p.goal].weeks,out=[],long=Math.max(2,Math.round(longKm(p,i)*(p.f||1)*2)/2),light=i===total-1||i===total-2;
- if(s.run==='long')out.push(i===total-1?{run:1,t:`Race or time trial, ${G[p.goal].km} km`,s:'Start slower than feels natural.'}:{run:1,t:`Long run, ${long} km`,s:'Easy, you can talk'+pace(1.3)});
- if(s.run==='easy')out.push({run:1,t:`Easy run, ${Math.max(2,Math.round(long*(light?.4:.55)*2)/2)} km`,s:'Chat pace'+pace(1.3)});
+ if(s.run==='long')out.push(i===total-1?{run:1,t:`${G[p.goal].km>40?'Race day':'Race or time trial'}, ${G[p.goal].km} km`,s:'Start slower than feels natural.'}:{run:1,t:`Long run, ${long} km`,s:'Easy, you can talk'+pace(1.3)});
+ if(s.run==='easy')out.push({run:1,t:`Easy run, ${Math.min(14,Math.max(2,Math.round(long*(light?.4:.55)*2)/2))} km`,s:'Chat pace'+pace(1.3)});
  if(s.run==='quality'){if(i<2||light)out.push({run:1,t:`Easy run with strides, ${Math.max(2,Math.round(long*.5*2)/2)} km`,s:'Finish with 4 relaxed 20 second pick-ups'});else if(i%2)out.push({run:1,t:`Tempo, ${Math.min(30,12+i*2)} min`,s:'Comfortably hard, after a 10 min jog'+pace(1.1)});else out.push({run:1,t:`Intervals, ${Math.min(8,3+Math.floor(i/2))} x 3 min`,s:'Hard, with 2 min easy between'+pace(1.0)})}
  if(s.lift&&!(i===total-1&&(s.lift==='Legs'||dow>=p.day-1)))out.push({f:s.lift,t:`${s.lift} workout`,s:s.lift==='Legs'&&i===total-2?'Keep it light, race is close':'Leave a rep or two in the tank'});
  return out}
@@ -1240,7 +1240,7 @@ const pick=(label,k,opts)=>`<p style="margin-top:14px">${label}</p><div class="r
 function weekList(p,i){const mon=add(p.start,i*7),today=now();return`<div class="wk">${DN.map((n,d)=>{const date=add(mon,d),l=date===today&&plus()?adjusted(p,i,d):session(p,i,d);return`<div class="item ${date===today?'t':''} ${l.length?'':'off'}"><span>${n}</span><div>${l.length?l.map(x=>`<strong>${esc(x.t)}</strong><br><span class="soft">${x.adj?esc(x.adj)+' ':''}${esc(x.s)}${date<=today&&done(date,x)?'. Done':''}</span>`).join('<br>'):'<span class="soft">Rest</span>'}</div></div>`}).join('')}</div>`}
 views.race=()=>{const p=data.rp;
  if(!p){form=form||defaults();const g=G[form.goal],short=longKm(form,g.weeks-3)<g.peak*.85;
-  return`<div class="card" style="margin-top:46px"><h2>Build your plan</h2><p class="soft">Runs are placed around your leg day, so hard sessions do not stack.</p>${pick('Goal','goal',Object.keys(G).map(k=>[k,k]))}${pick('Runs a week','runs',[[2,2],[3,3],[4,4]])}${pick('Lifts a week','lifts',[[1,1],[2,2],[3,3],[4,4]])}${pick('Leg day','leg',DN.map((n,i)=>[i,n]))}${pick('Long run day','day',DN.map((n,i)=>[i,n]))}<label class="f">Longest comfortable run now, km<input id="rlong" type="number" min="1" max="40" step="0.5" value="${form.long}"></label>${form.leg==form.day?'<p class="soft">Pick different days for legs and your long run.</p>':gap(+form.leg,+form.day)===1?'<p class="soft">Your long run is next to leg day. Two days apart is better.</p>':''}${short?`<p class="soft">${form.goal} is a big step from ${form.long} km in ${g.weeks} weeks. Consider a shorter goal first.</p>`:''}<button type="button" class="primary" data-u4="make">Create ${g.weeks}-week plan</button></div><p class="soft">A general guide, not coaching or medical advice. Stop if something hurts.</p>`}
+  return`<div class="card" style="margin-top:46px"><h2>Build your plan</h2><p class="soft">Runs are placed around your leg day, so hard sessions do not stack.</p>${pick('Goal','goal',Object.keys(G).map(k=>[k,k]))}${pick('Runs a week','runs',[[2,2],[3,3],[4,4]])}${pick('Lifts a week','lifts',[[1,1],[2,2],[3,3],[4,4]])}${pick('Leg day','leg',DN.map((n,i)=>[i,n]))}${pick('Long run day','day',DN.map((n,i)=>[i,n]))}<label class="f">Longest comfortable run now, km<input id="rlong" type="number" min="1" max="40" step="0.5" value="${form.long}"></label>${form.leg==form.day?'<p class="soft">Pick different days for legs and your long run.</p>':gap(+form.leg,+form.day)===1?'<p class="soft">Your long run is next to leg day. Two days apart is better.</p>':''}${short?`<p class="soft">${form.goal} is a big step from ${form.long} km in ${g.weeks} weeks. Consider a shorter goal first.</p>`:''}${form.goal==='Marathon'&&+form.long<15?'<p class="soft"><strong>A marathon is a big ask from here.</strong> Be comfortable running 15 km first, ideally after a half marathon, and check with a doctor.</p>':''}<button type="button" class="primary" data-u4="make">Create ${g.weeks}-week plan</button></div><p class="soft">A general guide, not coaching or medical advice. Stop if something hurts.</p>`}
  if(plus())review(p);const total=G[p.goal].weeks,cur=Math.min(total-1,Math.max(0,idx(p)));if(view==null)view=cur;const open=plus()||view===0;
  return`<div class="card" style="margin-top:46px"><div class="calh">${btn('data-u4="w" data-v="-1" aria-label="Previous week"','&lsaquo;')}<strong>${esc(p.goal)}, week ${view+1} of ${total}</strong>${btn('data-u4="w" data-v="1" aria-label="Next week"','&rsaquo;')}</div></div>${plus()?`<div class="card"><p><strong>Adjusts as you go</strong></p><p class="soft">${esc(p.note||'Your plan changes with your check-in, hard days and missed runs.')}</p></div>`:'<p class="soft">With Plus, the plan adjusts to your check-in, hard days and missed runs.</p>'}${open?weekList(p,view):'<div class="card"><p>Week 1 is free. The full plan is part of Setstride Plus.</p><button type="button" class="primary" data-tab="plus">See Plus</button></div>'}<button type="button" class="quiet" data-u4="end" style="width:100%">${armed?'Tap again to end this plan':'End plan'}</button>`};
 document.addEventListener('input',e=>{if(e.target.id==='rlong'&&form)form.long=e.target.value});
@@ -1254,7 +1254,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-u4]');if(!
 const before=render;
 render=function(){if(tab!=='race'){view=null;armed=false}before();const v=document.getElementById('view');
  if(tab==='more'){const g=v.querySelector('.grid');if(g)g.insertAdjacentHTML('afterbegin','<button class="wo" data-tab="race"><strong>Run plans</strong><span>Built around leg day</span></button>')}
- if(tab==='train'&&!data.active){const at=v.querySelector('h2');if(at)at.insertAdjacentHTML('beforebegin','<button type="button" class="menu" data-tab="race" style="margin-top:12px"><span><strong>Run plans</strong><br><span class="soft">5k to half marathon, built around leg day</span></span><span>&rsaquo;</span></button>')}
+ if(tab==='train'&&!data.active){const at=v.querySelector('h2');if(at)at.insertAdjacentHTML('beforebegin','<button type="button" class="menu" data-tab="race" style="margin-top:12px"><span><strong>Run plans</strong><br><span class="soft">5k to marathon, built around leg day</span></span><span>&rsaquo;</span></button>')}
  if(tab==='race'){document.getElementById('title').textContent='Run plan';document.getElementById('sub').textContent='Setstride'}};
 window.rpTest={layout,longKm,G};
 render();
@@ -1299,3 +1299,64 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-u5]');if(!
 render();
 })();
 </script>
+<style>
+#view .rc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+#view .rc button,#view .rc>div{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fffdf8;border:1px solid #e4d9c5;border-radius:22px;padding:14px 8px 12px;min-width:0;line-height:1.3}
+.ring{position:relative;width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),#ebe1d0 0)}
+.ring::before{content:"";position:absolute;inset:9px;border-radius:50%;background:#fffdf8}
+.ring b{position:relative;font:500 1.45rem Fraunces,Georgia,serif}
+.rc strong{font-size:.92rem}.rc small{font-size:.76rem;color:#55524c}
+.ms{position:fixed;inset:0;z-index:60;background:#3f3b3659;display:flex;align-items:flex-end;justify-content:center}
+.ms>div{box-sizing:border-box;width:100%;max-width:460px;max-height:92%;overflow:auto;background:#f7f2e9;border-radius:28px 28px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px));animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.ms>div{animation:none}}
+.ms [role=dialog]:focus{outline:none}
+.ms h2{margin:0!important;font-size:1.4rem}.ms p.q{margin:16px 0 6px;font-weight:600;font-size:.9rem}
+.ms .row{display:flex;gap:6px;flex-wrap:nowrap}.ms .row button{flex:1;min-width:0;padding:8px 2px;font-size:.85rem}
+.ms .primary:disabled{opacity:.45}.ms .quiet{width:100%;margin-top:4px}
+</style>
+<script>
+(()=>{
+const now=()=>iso(new Date());
+let sheet=null,from=null;
+const score=d=>{const sl=(data.sleep||{})[d],c=(data.check||{})[d]||{};if(!readiness(d))return 0;const r=readiness(d);let n=(sl>=7?2:sl>=6?1:0)+c.sore+c.energy;if(sl<6||c.sore===0)n=Math.min(n,4);return Math.max(8,Math.round(n/6*100))};
+function top(){const r=readiness(day),l=strain(day),sl=(data.sleep||{})[day],col={Good:'#8a9a68',Fair:'#c9ad8f',Low:'#b4705c'}[r]||'#c9ad8f';
+ return`<div class="rc"><button type="button" data-u6="open" aria-label="Recovery ${r||'not checked in'}. Tap to ${r?'change':'check in'}"><span class="ring" style="--p:${score(day)};--c:${col}"><b>${r||'--'}</b></span><strong>Recovery</strong><small>${r?(sl>=8?'8+':sl<6?'Under 6':Math.floor(sl))+' h sleep, tap to change':'Tap to check in'}</small></button><div><span class="ring" style="--p:${l};--c:#c9ad8f"><b>${(l/10).toFixed(1)}</b></span><strong>Load</strong><small>${l>=70?'A big day':l>=40?'A solid day':l>0?'A light day':'Nothing logged yet'}, out of 10</small></div></div>`}
+const rows=[['Sleep last night','sleep',[[5,'Under 6'],[6,'6 h'],[7,'7 h'],[8,'8 h +']]],['Soreness','sore',[[2,'None'],[1,'Some'],[0,'Very sore']]],['Energy','energy',[[0,'Low'],[1,'Okay'],[2,'High']]]];
+const get=k=>{if(k!=='sleep')return(data.check||{})[sheet]?.[k];const s=(data.sleep||{})[sheet];return s==null?null:s>=8?8:s<6?5:Math.floor(s)};
+function draw(){let el=document.querySelector('.ms');if(!sheet){el?.remove();return}
+ if(!el){el=document.createElement('div');el.className='ms';document.body.append(el)}
+ const ready=readiness(sheet);
+ el.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="mst" tabindex="-1"><h2 id="mst">${sheet===now()?(new Date().getHours()<12?'Good morning':'Quick check-in'):'Check-in, '+nice(sheet)}</h2><p class="soft">Three taps, then today's advice fits how you feel.</p>${rows.map(([t,k,o])=>`<p class="q">${t}</p><div class="row">${o.map(([v,x])=>btn(`data-u6="set" data-k="${k}" data-v="${v}"`,x,get(k)===v)).join('')}</div>`).join('')}<button type="button" class="primary" data-u6="close" ${ready?'':'disabled'}>${ready?'Done. Recovery: '+ready:'Pick one in each row'}</button><button type="button" class="quiet" data-u6="close">Not now</button></div>`}
+function openSheet(d){from=document.activeElement;sheet=d;draw();document.querySelector('.ms [role=dialog]').focus()}
+function close(){if(sheet===now()){data.asked=sheet;save()}sheet=null;draw();render();document.querySelector('[data-u6=open]')?.focus({preventScroll:true})}
+const guide=()=>[...document.querySelectorAll('.gx')].some(e=>e.offsetParent||e.getClientRects().length);
+function morning(){if(sheet||tab!=='week'||day!==now()||!(data.setup||data.log.length)||data.asked===now()||readiness(now())||guide())return;openSheet(now())}
+const before=render;
+render=function(){before();const v=document.getElementById('view');
+ if(tab==='week'&&(data.setup||data.log.length)&&day<=now()){
+  v.querySelectorAll('.s5fold .stats,.s5fold .card,.s5fold [data-a=edit]').forEach(e=>{if((e.matches('.stats')&&/readiness/i.test(e.textContent))||(e.matches('.card')&&/check-in|Three taps/i.test(e.querySelector('h2')?.textContent||''))||e.matches('[data-a=edit]'))e.remove()});
+  const t=v.querySelector('.more-t span');if(t)t.innerHTML='Feedback and your week<small>Advice, chart and totals</small>';
+  const at=v.querySelector(':scope>.head')||v.querySelector(':scope>.days');at?.insertAdjacentHTML('afterend',top())}
+ setTimeout(morning,50)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-u6]');if(!b){setTimeout(morning,80);return}const k=b.dataset.u6;
+ if(k==='open')return openSheet(day);
+ if(k==='close')return close();
+ const key=b.dataset.k,v=+b.dataset.v;if(key==='sleep'){data.sleep=data.sleep||{};data.sleep[sheet]=v}else{data.check=data.check||{};data.check[sheet]={...data.check[sheet],[key]:v}}save();draw();document.querySelector(`.ms [data-k="${key}"][data-v="${v}"]`)?.focus({preventScroll:true})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet)close()});
+const opened=now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&now()!==opened&&!data.live?.since)location.reload()});
+render();
+})();
+</script>
+<style>
+#view .rc{gap:8px;margin:8px 0}
+#view .rc button,#view .rc>div{display:grid;grid-template-columns:52px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;align-items:center;column-gap:10px;row-gap:0;text-align:left;border-radius:18px;padding:9px 10px;min-height:70px}
+.rc .ring{grid-row:1/3;width:52px;height:52px}.rc .ring::before{inset:6px}.rc .ring b{font-size:.9rem}
+.rc strong{align-self:end;font-size:.88rem}.rc small{align-self:start;font-size:.72rem;line-height:1.25}
+</style>
+<script>
+(()=>{const before=render;render=function(){before();const s=document.querySelectorAll('#view .rc small');if(s.length<2)return;
+ const r=s[0].textContent;s[0].textContent=/Tap to check/.test(r)?'Tap to check in':r.replace(', tap to change','');
+ s[1].textContent=s[1].textContent.replace(', out of 10','').replace('Nothing logged yet','Nothing yet')};render()})();
+</script>
+<style>header:has(#back:not([hidden])){padding-top:calc(58px + env(safe-area-inset-top,0px))}</style>
