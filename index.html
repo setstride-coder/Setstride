@@ -1208,7 +1208,7 @@ function layout(p){const w=Array.from({length:7},()=>({}));const L=p.leg,S=p.day
  return w}
 function longKm(p,i){const g=G[p.goal],total=g.weeks;let v=p.long,build=p.long;for(let n=1;n<=i;n++){if(n===total-1){v=build*.55}else if((n+1)%4===0){v=build*.75}else{build=Math.min(Math.max(g.peak,p.long),build+Math.min(1.5,Math.max(.5,build*.12)));v=build}}return Math.round(v*2)/2}
 function pace(f){let best=0;for(const e of data.log)if(e.r&&e.r.km>=1.5&&e.r.sec>0){const s=e.r.sec*Math.pow(5/e.r.km,1.06)/5;if(!best||s<best)best=s}return best?`, about ${time(best*f)} /km`:''}
-function session(p,i,dow){const s=layout(p)[dow],total=G[p.goal].weeks,out=[],long=longKm(p,i),light=i===total-1||i===total-2;
+function session(p,i,dow){const s=layout(p)[dow],total=G[p.goal].weeks,out=[],long=Math.max(2,Math.round(longKm(p,i)*(p.f||1)*2)/2),light=i===total-1||i===total-2;
  if(s.run==='long')out.push(i===total-1?{run:1,t:`Race or time trial, ${G[p.goal].km} km`,s:'Start slower than feels natural.'}:{run:1,t:`Long run, ${long} km`,s:'Easy, you can talk'+pace(1.3)});
  if(s.run==='easy')out.push({run:1,t:`Easy run, ${Math.max(2,Math.round(long*(light?.4:.55)*2)/2)} km`,s:'Chat pace'+pace(1.3)});
  if(s.run==='quality'){if(i<2||light)out.push({run:1,t:`Easy run with strides, ${Math.max(2,Math.round(long*.5*2)/2)} km`,s:'Finish with 4 relaxed 20 second pick-ups'});else if(i%2)out.push({run:1,t:`Tempo, ${Math.min(30,12+i*2)} min`,s:'Comfortably hard, after a 10 min jog'+pace(1.1)});else out.push({run:1,t:`Intervals, ${Math.min(8,3+Math.floor(i/2))} x 3 min`,s:'Hard, with 2 min easy between'+pace(1.0)})}
@@ -1216,23 +1216,38 @@ function session(p,i,dow){const s=layout(p)[dow],total=G[p.goal].weeks,out=[],lo
  return out}
 const idx=p=>Math.floor((new Date(monday(now())+'T12:00')-new Date(p.start+'T12:00'))/6048e5+.01);
 const done=(d,x)=>entries(d).some(e=>x.run?!!(e.run&&!e.w):!!(e.w||!e.run));
-window.racePlanToday=()=>{const p=data.rp;if(!p||!plus())return null;const i=idx(p);if(i<0||i>=G[p.goal].weeks)return null;const dow=(new Date().getDay()+6)%7,l=session(p,i,dow),head=`Week ${i+1} of your ${p.goal} plan. `;
+const isR=e=>!!(e.run&&!e.w);
+function review(p){const cur=monday(now()),total=G[p.goal].weeks;let w=p.seen||monday(p.made||p.start),changed=!p.seen;
+ while(w<cur){const i=Math.round((new Date(w+'T12:00')-new Date(p.start+'T12:00'))/6048e5);
+  if(i>=0&&i<total&&(p.made||p.start)<=add(w,1)){const r=data.log.filter(e=>monday(e.date)===w&&isR(e)),f=p.f||1;
+   if(r.length<p.runs/2){p.start=add(p.start,7);p.note=`You ran ${r.length} of ${p.runs} planned in the week of ${nice(w)}, so that week repeats. Your finish moves back a week.`}
+   else{const avg=r.reduce((t,e)=>t+e.effort,0)/r.length;if(avg>=7){p.f=Math.max(.8,Math.round((f-.1)*100)/100);p.note='Your runs felt hard last week, so distances are eased.'}else if(f<1){p.f=Math.min(1,Math.round((f+.05)*100)/100);p.note='Last week went better, so distances are building back.'}else p.note=''}}
+  w=add(w,7);changed=true}
+ if(changed){p.seen=w;save()}}
+const kind=x=>/^Long/.test(x.t)?'long':/^(Tempo|Intervals)|strides/.test(x.t)?'quality':/^Race/.test(x.t)?'race':x.run?'easy':'lift';
+function adjusted(p,i,dow){let l=session(p,i,dow);const t=now(),r=readiness(t),y=entries(add(t,-1)),hard=y.some(e=>e.effort>=(isR(e)?7:9)||(e.legs&&!isR(e)&&e.effort>=7)),long=Math.max(2,Math.round(longKm(p,i)*(p.f||1)*2)/2);
+ if(!l.some(x=>x.run)&&!l.some(x=>x.f==='Legs')&&r!=='Low'&&!hard)for(let d=dow-1;d>=Math.max(0,dow-2);d--){const date=add(monday(t),d);if(date<(p.made||p.start))continue;if(session(p,i,d).some(x=>kind(x)==='long')&&!data.log.some(e=>isR(e)&&e.date>=date&&e.date<=t)){l=[{run:1,t:`Long run, ${long} km`,s:'Easy, you can talk',adj:'Moved here because you missed it.'},...l];break}}
+ return l.map(x=>{const k=kind(x),easy=Math.max(2,Math.round(long*.45*2)/2);
+  if(r==='Low'){if(k==='race')return{...x,adj:'Your check-in is low. Only race if you feel well.'};return x.run?{run:1,t:'Rest, or 20 min very easy',s:'Skipping today is fine.',adj:'Changed because your check-in is low.'}:{...x,s:'Go light, or skip it.',adj:'Eased because your check-in is low.'}}
+  if((r==='Fair'||hard)&&(k==='quality'||k==='long')){const why=hard?'Eased because yesterday was hard.':'Eased because your check-in is only fair.';return k==='quality'?{run:1,t:`Easy run, ${easy} km`,s:'Chat pace'+pace(1.3),adj:why}:{run:1,t:`Long run, ${Math.max(2,Math.round(long*.8*2)/2)} km`,s:'Shorter and very easy',adj:why}}
+  return x})}
+window.racePlanToday=()=>{const p=data.rp;if(!p||!plus())return null;review(p);const i=idx(p);if(i<0||i>=G[p.goal].weeks)return null;const dow=(new Date().getDay()+6)%7,l=adjusted(p,i,dow),head=`Week ${i+1} of your ${p.goal} plan. `;
  if(!l.length)return{h:'Rest day',why:head+'Rest is part of the plan.'};
  const todo=l.find(x=>!done(now(),x));if(!todo)return{h:'Done for today',why:head+'Plan sessions complete.'};
- return{h:todo.t,why:head+todo.s+(l.length>1?'. Also today: '+l.filter(x=>x!==todo).map(x=>x.t).join(', '):''),go:todo.run?'run':'lift',f:todo.f,label:todo.run?'Start run':'Start workout'}};
+ return{h:todo.t,why:head+(todo.adj?todo.adj+' ':'')+todo.s+(l.length>1?'. Also today: '+l.filter(x=>x!==todo).map(x=>x.t).join(', '):''),go:todo.run?'run':'lift',f:todo.f,label:todo.run?'Start run':'Start workout'}};
 const plus=()=>data.plus??!!(data.profile&&data.profile.wantsPlus);
 const pick=(label,k,opts)=>`<p style="margin-top:14px">${label}</p><div class="row small" style="flex-wrap:wrap">${opts.map(([v,t])=>btn(`data-u4="set" data-k="${k}" data-v="${v}"`,t,String(form[k])===String(v))).join('')}</div>`;
-function weekList(p,i){const mon=add(p.start,i*7),today=now();return`<div class="wk">${DN.map((n,d)=>{const date=add(mon,d),l=session(p,i,d);return`<div class="item ${date===today?'t':''} ${l.length?'':'off'}"><span>${n}</span><div>${l.length?l.map(x=>`<strong>${esc(x.t)}</strong><br><span class="soft">${esc(x.s)}${date<=today&&done(date,x)?'. Done':''}</span>`).join('<br>'):'<span class="soft">Rest</span>'}</div></div>`}).join('')}</div>`}
+function weekList(p,i){const mon=add(p.start,i*7),today=now();return`<div class="wk">${DN.map((n,d)=>{const date=add(mon,d),l=date===today&&plus()?adjusted(p,i,d):session(p,i,d);return`<div class="item ${date===today?'t':''} ${l.length?'':'off'}"><span>${n}</span><div>${l.length?l.map(x=>`<strong>${esc(x.t)}</strong><br><span class="soft">${x.adj?esc(x.adj)+' ':''}${esc(x.s)}${date<=today&&done(date,x)?'. Done':''}</span>`).join('<br>'):'<span class="soft">Rest</span>'}</div></div>`}).join('')}</div>`}
 views.race=()=>{const p=data.rp;
  if(!p){form=form||defaults();const g=G[form.goal],short=longKm(form,g.weeks-3)<g.peak*.85;
   return`<div class="card" style="margin-top:46px"><h2>Build your plan</h2><p class="soft">Runs are placed around your leg day, so hard sessions do not stack.</p>${pick('Goal','goal',Object.keys(G).map(k=>[k,k]))}${pick('Runs a week','runs',[[2,2],[3,3],[4,4]])}${pick('Lifts a week','lifts',[[1,1],[2,2],[3,3],[4,4]])}${pick('Leg day','leg',DN.map((n,i)=>[i,n]))}${pick('Long run day','day',DN.map((n,i)=>[i,n]))}<label class="f">Longest comfortable run now, km<input id="rlong" type="number" min="1" max="40" step="0.5" value="${form.long}"></label>${form.leg==form.day?'<p class="soft">Pick different days for legs and your long run.</p>':gap(+form.leg,+form.day)===1?'<p class="soft">Your long run is next to leg day. Two days apart is better.</p>':''}${short?`<p class="soft">${form.goal} is a big step from ${form.long} km in ${g.weeks} weeks. Consider a shorter goal first.</p>`:''}<button type="button" class="primary" data-u4="make">Create ${g.weeks}-week plan</button></div><p class="soft">A general guide, not coaching or medical advice. Stop if something hurts.</p>`}
- const total=G[p.goal].weeks,cur=Math.min(total-1,Math.max(0,idx(p)));if(view==null)view=cur;const open=plus()||view===0;
- return`<div class="card" style="margin-top:46px"><div class="calh">${btn('data-u4="w" data-v="-1" aria-label="Previous week"','&lsaquo;')}<strong>${esc(p.goal)}, week ${view+1} of ${total}</strong>${btn('data-u4="w" data-v="1" aria-label="Next week"','&rsaquo;')}</div></div>${open?weekList(p,view):'<div class="card"><p>Week 1 is free. The full plan is part of Setstride Plus.</p><button type="button" class="primary" data-tab="plus">See Plus</button></div>'}<button type="button" class="quiet" data-u4="end" style="width:100%">${armed?'Tap again to end this plan':'End plan'}</button>`};
+ if(plus())review(p);const total=G[p.goal].weeks,cur=Math.min(total-1,Math.max(0,idx(p)));if(view==null)view=cur;const open=plus()||view===0;
+ return`<div class="card" style="margin-top:46px"><div class="calh">${btn('data-u4="w" data-v="-1" aria-label="Previous week"','&lsaquo;')}<strong>${esc(p.goal)}, week ${view+1} of ${total}</strong>${btn('data-u4="w" data-v="1" aria-label="Next week"','&rsaquo;')}</div></div>${plus()?`<div class="card"><p><strong>Adjusts as you go</strong></p><p class="soft">${esc(p.note||'Your plan changes with your check-in, hard days and missed runs.')}</p></div>`:'<p class="soft">With Plus, the plan adjusts to your check-in, hard days and missed runs.</p>'}${open?weekList(p,view):'<div class="card"><p>Week 1 is free. The full plan is part of Setstride Plus.</p><button type="button" class="primary" data-tab="plus">See Plus</button></div>'}<button type="button" class="quiet" data-u4="end" style="width:100%">${armed?'Tap again to end this plan':'End plan'}</button>`};
 document.addEventListener('input',e=>{if(e.target.id==='rlong'&&form)form.long=e.target.value});
 document.addEventListener('change',e=>{if(e.target.id==='rlong'&&form){form.long=Math.min(40,Math.max(1,+e.target.value||3));render()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-u4]');if(!b)return;const k=b.dataset.u4,v=b.dataset.v;
  if(k==='set')form[b.dataset.k]=b.dataset.k==='goal'?v:+v;
- else if(k==='make'){if(form.leg==form.day)return say('Pick different days for legs and your long run.');data.rp={...form,long:Math.min(40,Math.max(1,+form.long||3)),start:monday(now())};data.goals={runs:data.rp.runs,lifts:data.rp.lifts};view=0;save();scrollTo(0,0)}
+ else if(k==='make'){if(form.leg==form.day)return say('Pick different days for legs and your long run.');data.rp={...form,long:Math.min(40,Math.max(1,+form.long||3)),start:monday(now()),made:now()};data.goals={runs:data.rp.runs,lifts:data.rp.lifts};view=0;save();scrollTo(0,0)}
  else if(k==='w')view=Math.min(G[data.rp.goal].weeks-1,Math.max(0,view+ +v));
  else if(k==='end'){if(!armed){armed=true}else{delete data.rp;armed=false;form=null;view=null;save()}}
  render()});
@@ -1242,6 +1257,45 @@ render=function(){if(tab!=='race'){view=null;armed=false}before();const v=docume
  if(tab==='train'&&!data.active){const at=v.querySelector('h2');if(at)at.insertAdjacentHTML('beforebegin','<button type="button" class="menu" data-tab="race" style="margin-top:12px"><span><strong>Run plans</strong><br><span class="soft">5k to half marathon, built around leg day</span></span><span>&rsaquo;</span></button>')}
  if(tab==='race'){document.getElementById('title').textContent='Run plan';document.getElementById('sub').textContent='Setstride'}};
 window.rpTest={layout,longKm,G};
+render();
+})();
+</script>
+<style>
+:root{--soft:#55524c}
+header{padding-block:calc(12px + env(safe-area-inset-top,0px)) 34px}header h1{font-size:1.4rem}header #logo{width:24px;height:24px;margin-bottom:2px}
+#view .head{margin-top:2px}#view .head button{min-height:34px;padding:2px 12px;font-size:.8rem}
+#view .pl{margin:10px 0}
+#view .pl.gc{background:transparent;padding:6px 6px 0;border:0}.pl.gc .gl{margin-top:6px}#view .pl.gc>button.quiet{width:auto!important;display:block;margin:2px 0 0 auto!important;min-height:36px;text-decoration:underline}
+#view .more-t{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:14px 16px;margin-top:12px;border-radius:16px;background:#ebe1d0;border-color:#ebe1d0;font-weight:600}
+#view .more-t small{display:block;font-weight:400;color:#55524c}
+.s5fold>*:first-child{margin-top:10px}
+.group h2{font-size:1rem!important;margin:20px 0 8px!important}.group .list{background:#fffdf8;border:1px solid #e4d9c5;border-radius:18px;overflow:hidden}
+#view .group .list button{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:58px;margin:0;padding:10px 16px;border:0;border-radius:0;background:transparent;text-align:left}
+#view .group .list button+button{border-top:1px solid #eee4d3}
+#view .group .list strong{font:600 .95rem Inter,system-ui,sans-serif}#view .group .list span{display:block;font-size:.8rem;color:#55524c}#view .group .list button::after{content:"\203A";font-size:1.2rem;color:#55524c}
+</style>
+<script>
+(()=>{
+let open=false;
+const before=render;
+render=function(){before();const v=document.getElementById('view');
+ if(tab==='week'&&(data.setup||data.log.length)&&v.querySelector('.days')){
+  const h=v.querySelector('.head');if(h)h.querySelectorAll('button').forEach(b=>{if(/earlier/i.test(b.textContent))b.innerHTML='&lsaquo; Last week';else if(/later/i.test(b.textContent))b.innerHTML='Next week &rsaquo;'});
+  const plans=[...v.querySelectorAll(':scope>.pl')];plans.forEach(p=>{if(/^\s*Weekly goals/.test(p.textContent))p.classList.add('gc')});
+  v.querySelectorAll(':scope>[data-tab="more"],:scope>.menu[data-tab],:scope>.row').forEach(e=>{if(e.matches('.menu,[data-tab="more"]')||e.querySelector('[data-tab="how"],[data-tab="feedback"]')||/How it works/.test(e.textContent))e.remove()});
+  const inside=[];let sessions=false;
+  for(const e of [...v.children]){if(e.matches('.days,.head,.pl'))continue;if(e.tagName==='H2'&&/Sessions|Planned/.test(e.textContent))sessions=true;if(sessions||e.matches('[data-undo]'))continue;inside.push(e)}
+  if(inside.length){const need=!readiness(day)&&day<=iso(new Date()),box=document.createElement('div');box.className='s5fold';box.hidden=!open;
+   const t=document.createElement('button');t.type='button';t.className='more-t';t.dataset.u5='fold';t.setAttribute('aria-expanded',open);
+   t.innerHTML=`<span>${need?'Morning check-in':'Readiness and your week'}<small>${need?'Three quick taps':readiness(day)?'Readiness: '+readiness(day):'Load, feedback and totals'}</small></span><span>${open?'Hide':'Show'}</span>`;
+   inside[0].before(t);t.after(box);inside.forEach(e=>box.append(e))}
+ }
+ if(tab==='more'){const g=v.querySelector('.grid');if(g){const by=k=>g.querySelector(`[data-tab="${k}"]`),wrap=document.createElement('div');
+  for(const[title,keys]of [['Training',['race','exercises','run','history']],['Tools',['tools','sessions']],['Your data',['backup','privacy']]]){const items=keys.map(by).filter(Boolean);if(!items.length)continue;const s=document.createElement('section');s.className='group';s.innerHTML=`<h2>${title}</h2><div class="list"></div>`;for(const b of items){b.className='';const d=document.createElement('div');d.append(...b.childNodes);b.append(d);s.lastChild.append(b)}wrap.append(s)}
+  const rest=[...g.children];if(rest.length){const s=document.createElement('section');s.className='group';s.innerHTML='<h2>Other</h2><div class="list"></div>';for(const b of rest){b.className='';const d=document.createElement('div');d.append(...b.childNodes);b.append(d);s.lastChild.append(b)}wrap.append(s)}
+  g.replaceWith(wrap)}}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-u5]');if(!b)return;open=!open;render()});
 render();
 })();
 </script>
