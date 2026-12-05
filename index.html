@@ -1422,3 +1422,43 @@ render=function(){before();const v=document.getElementById('view');
 render();
 })();
 </script>
+<style id="th-ui">.apr{display:flex;gap:4px;background:#ebe1d0;border-radius:16px;padding:4px}#view .apr button{flex:1;min-height:44px;margin:0;border:0;border-radius:12px;background:transparent}#view .apr button[aria-pressed=true]{background:#c9ad8f}</style>
+<script>
+(()=>{
+const ACC='#cdb090',INK='#0b0b0a';
+const hsl=(h,s,l)=>{const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
+function map(m,h){if(h.length<5)h=[...h].map(c=>c+c).join('');const a=h.slice(6);if(h.length!==6&&h.length!==8)return m;
+ const[r,g,b]=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255),hi=Math.max(r,g,b),lo=Math.min(r,g,b),l=(hi+lo)/2,d=hi-lo,s=d?d/(1-Math.abs(2*l-1)):0,hue=!d?0:((hi===r?(g-b)/d+(g<b?6:0):hi===g?(b-r)/d+2:(r-g)/d+4)/6);
+ if(a&&l<.5)return m;
+ if(l>=.97)return hsl(.1,.05,.11)+a;if(l>=.925)return hsl(.1,.05,.043)+a;if(l>=.8)return hsl(.1,.05,.175)+a;
+ if(l<.5&&s<.35)return hsl(.11,.12,.93-l*.55)+a;
+ if(l<.8&&hue>.03&&hue<.16&&s>.15)return ACC+a;return m}
+const dim=css=>css.replace(/\{[^{}]*\}/g,body=>body.replace(/#([0-9a-fA-F]{3,8})(?![0-9a-zA-Z_-])/g,map));
+const FIX=`:root{color-scheme:dark}body{background:${INK}}
+button.primary,#view button.primary,button[aria-pressed=true],#view button[aria-pressed=true],#view .apr button[aria-pressed=true],nav button[aria-current],header #me,header #me *,nav button[data-tab=add],nav .plus,.lead .wo,.lead .wo *,.days button[aria-pressed=true] *,#view .cal button.l{color:${INK}!important}
+#view .seg button[aria-pressed=true]{background:#46433e!important;color:#f3ede2!important}
+#view [style*="line-through"],#view s,#view del,#view .done strong,#view .on strong{text-decoration-color:#8d877d}
+#view button[aria-pressed=true]:has(.dyt),#view button[aria-pressed=true] .dyt,#view button[aria-pressed=true] .dyt *{color:#bdb6aa!important}
+input:not([type=checkbox]):not([type=radio]),textarea,select{background-color:#1e1d1b!important;color:#ece6dc!important}
+.ms{background:#000a}`;
+const orig=new Map(),q=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
+const mode=()=>data.theme||'light';
+const isDark=()=>mode()==='dark'||(mode()==='auto'&&!!q?.matches);
+let on=false;
+function apply(){const want=isDark();
+ document.querySelectorAll('style:not(#th-fix)').forEach(s=>{if(want&&!orig.has(s)){orig.set(s,s.textContent);s.textContent=dim(s.textContent)}else if(!want&&orig.has(s)){s.textContent=orig.get(s);orig.delete(s)}});
+ let f=document.getElementById('th-fix');if(want){if(!f){f=document.createElement('style');f.id='th-fix';f.textContent=FIX;document.body.append(f)}}else f?.remove();
+ if(want){document.querySelectorAll('#view [style*="#"],header [style*="#"],nav [style*="#"]').forEach(e=>{if(e.dataset.th)return;e.dataset.th=1;e.setAttribute('style',e.getAttribute('style').replace(/#([0-9a-fA-F]{3,8})(?![0-9a-zA-Z_-])/g,map))});
+  document.querySelectorAll('#view svg [fill^="#"],#view svg [stroke^="#"]').forEach(e=>{for(const k of['fill','stroke']){const v=e.getAttribute(k);if(v?.[0]==='#'&&!e.dataset['t'+k]){e.dataset['t'+k]=1;e.setAttribute(k,v.replace(/#([0-9a-fA-F]{3,8})/,map))}}})}
+ let t=document.querySelector('meta[name=theme-color]');if(!t){t=document.createElement('meta');t.name='theme-color';document.head.append(t)}t.content=want?INK:'#ebe1d0';
+ if(want!==on){on=want}}
+const before=render;
+render=function(){before();const v=document.getElementById('view');
+ if(tab==='more')v.insertAdjacentHTML('beforeend',`<section class="group"><h2>Appearance</h2><div class="apr" role="group" aria-label="Appearance">${[['light','Light'],['dark','Dark'],['auto','Auto']].map(x=>btn(`data-u9="${x[0]}"`,x[1],mode()===x[0])).join('')}</div><p class="soft">Auto follows your phone's setting.</p></section>`);
+ apply()};
+let wait=false;new MutationObserver(()=>{if(wait||!isDark())return;wait=true;requestAnimationFrame(()=>{wait=false;apply()})}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-u9]');if(!b)return;const y=scrollY,reload=on&&b.dataset.u9!=='dark';data.theme=b.dataset.u9;save();render();scrollTo(0,y)});
+q?.addEventListener?.('change',()=>render());
+render();
+})();
+</script>
