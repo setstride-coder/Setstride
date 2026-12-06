@@ -103,6 +103,7 @@ header #logo{width:30px;height:30px;margin:0 0 6px;background:none;border-radius
 <p id="note" class="soft" role="status"></p>
 </main>
 <nav><button data-tab="week">Week</button><button data-tab="train">Workouts</button><button data-tab="live" class="plus" aria-label="Start a run">+</button><button data-tab="clubs">Teams</button><button data-tab="more">More</button></nav>
+<script>window.SS_CFG=window.SS_CFG||{url:'',key:''}</script>
 <script>
 const KEY='steadyweek1';
 const fresh=()=>({sessions:[['Easy run',0,1],['Push',0,0],['Pull',0,0],['Legs',1,0],['Full body',1,0],['HIIT',1,1]].map((s,i)=>({id:'s'+i,name:s[0],legs:!!s[1],run:!!s[2]})),log:[]});
@@ -193,7 +194,7 @@ function render(){
  document.getElementById('sub').textContent=tab==='week'&&day===today?nice(today):'Setstride';
  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab));
 }
-const say=t=>document.getElementById('note').textContent=t||(canSave?'Your entries stay in this browser only.':'This browser is blocking storage, so entries will be lost on closing.');
+const say=t=>document.getElementById('note').textContent=t||(canSave?(window.ACC?.on&&ACC.sess()?'Saved to your account.':'Your entries stay on this device.'):'This browser is blocking storage, so entries will be lost on closing.');
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b)return;const d=b.dataset;let msg;
  if(d.tab){tab=d.tab;removed=null}
@@ -286,7 +287,8 @@ render();
  if(tab==='clubs')render()})();
 </script>
 <script>
-let lrWatch=null,lrLast=null,lrMsg='Press Start. Keep this screen open while you run.',lrKm='';
+const LRSTART=window.Capacitor?.isNativePlatform?.()?'Press Start. You can lock your phone while you run.':'Press Start. Keep this screen open while you run.';
+let lrWatch=null,lrLast=null,lrMsg=LRSTART,lrKm='';
 const L=()=>data.live||(data.live={m:0,ms:0,since:0});
 const lrSec=()=>(L().ms+(L().since?Date.now()-L().since:0))/1000;
 const lrPace=()=>L().m>50?time(lrSec()/L().m*1000):'--';
@@ -302,7 +304,7 @@ function lrGps(){
 function lrStop(){const l=L();if(l.since){l.ms+=Date.now()-l.since;l.since=0}if(lrWatch!=null)navigator.geolocation.clearWatch(lrWatch);lrWatch=lrLast=null;save()}
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const a=b.dataset.a;let msg;
  if(a==='lgo'){if(L().since){lrStop();lrMsg='Paused.'}else{L().since=Date.now();lrKm='';save();lrGps();navigator.wakeLock?.request('screen').catch(()=>{})}}
- else if(a==='lsave'){const km=+val('lman'),sec=Math.round(lrSec());if(!(km>0&&sec>0))return say('Enter the distance before saving.');data.log.push({id:'e'+Date.now(),date:iso(new Date()),name:'Run',legs:false,run:true,mins:Math.max(1,Math.round(sec/60)),effort:EFF[val('leff')],r:{km:+km.toFixed(2),sec,type:val('ltype')}});data.live=null;lrKm='';lrMsg='Press Start. Keep this screen open while you run.';day=iso(new Date());tab='week';msg='Run saved.'}
+ else if(a==='lsave'){const km=+val('lman'),sec=Math.round(lrSec());if(!(km>0&&sec>0))return say('Enter the distance before saving.');data.log.push({id:'e'+Date.now(),date:iso(new Date()),name:'Run',legs:false,run:true,mins:Math.max(1,Math.round(sec/60)),effort:EFF[val('leff')],r:{km:+km.toFixed(2),sec,type:val('ltype')}});data.live=null;lrKm='';lrMsg=LRSTART;day=iso(new Date());tab='week';msg='Run saved.'}
  else if(a==='ldrop'){if(b.textContent!=='Tap again to discard'){b.textContent='Tap again to discard';return}data.live=null;lrKm='';lrMsg='Run discarded.'}
  else return;
  save();render();say(msg);if(a==='lsave')share()});
@@ -586,16 +588,41 @@ function wheel(host,label,opts,value,text=x=>x){const col=document.createElement
 const gate=html=>{const g=document.createElement('div');g.className='gate';g.setAttribute('role','dialog');g.setAttribute('aria-modal','true');g.innerHTML='<form novalidate>'+html+'<p class="err" role="alert"></p></form>';document.body.append(g);document.querySelector('.app').inert=true;document.querySelector('nav').inert=true;return g};
 const close=g=>{g.remove();document.querySelector('.app').inert=false;document.querySelector('nav').inert=false;render();scrollTo(0,0)};
 const input=(id,label,type,val,extra='')=>`<label class="f">${label}<input id="${id}" type="${type}" value="${esc(val??'')}" ${extra} style="box-sizing:border-box;width:100%;font:inherit;padding:11px;border-radius:12px;border:1px solid #e4d9c5;background:#fffdf8"></label>`;
+
+/* accounts: Supabase email and Apple sign-in. Session tokens live apart from app data so they never reach a backup. */
+const CFG=window.SS_CFG||{},SKEY='ss_acct';
+const clean=(v,k)=>typeof v==='string'?(k==='photo'?(/^data:image\/[\w+.-]+;base64,[A-Za-z0-9+/=]+$/.test(v)?v:''):v.replace(/[<>"]/g,'')):Array.isArray(v)?v.map(x=>clean(x)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([a,b])=>[a.replace(/[<>"]/g,''),clean(b,a)])):v;
+const ACC={on:!!(CFG.url&&CFG.key),
+ sess(){try{return JSON.parse(localStorage.getItem(SKEY))}catch(e){return null}},
+ keep(j){if(!j||!j.access_token||!j.user)throw new Error('Sign in did not finish. Try again.');localStorage.setItem(SKEY,JSON.stringify({uid:j.user.id,email:j.user.email||'',at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-60000}))},
+ async req(path,body,tok,extra){let r;try{r=await fetch(CFG.url+path,{method:body!==undefined?'POST':(extra&&extra.method)||'GET',headers:{apikey:CFG.key,'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{}),...(extra&&extra.h)},body:body!==undefined?JSON.stringify(body):undefined})}catch(e){throw new Error('No connection. Check your internet and try again.')}
+  const j=await r.json().catch(()=>({}));if(!r.ok){const m=j.msg||j.error_description||j.message||'';throw new Error(/invalid login/i.test(m)?'That email or password is not right.':/already|registered/i.test(m)?'That email already has an account. Choose I already have an account.':/password/i.test(m)?'Use a password of at least 8 characters.':m||'Something went wrong. Try again.')}return j},
+ async signup(e,p){const j=await this.req('/auth/v1/signup',{email:e,password:p});if(!j.access_token)throw new Error('Check your email to confirm your account, then log in.');this.keep(j)},
+ async login(e,p){this.keep(await this.req('/auth/v1/token?grant_type=password',{email:e,password:p}))},
+ async apple(t,n){this.keep(await this.req('/auth/v1/token?grant_type=id_token',{provider:'apple',id_token:t,nonce:n}))},
+ async token(){const a=this.sess();if(!a)return null;if(Date.now()<a.exp)return a.at;const j=await this.req('/auth/v1/token?grant_type=refresh_token',{refresh_token:a.rt});this.keep(j);return j.access_token},
+ async remote(){const a=this.sess(),t=await this.token();const r=await this.req('/rest/v1/backups?select=json,mod&user_id=eq.'+a.uid,undefined,t);return r[0]||null},
+ async push(){const a=this.sess();if(!a)return;const t=await this.token();await this.req('/rest/v1/backups?on_conflict=user_id',{user_id:a.uid,json:JSON.stringify(data),mod:+data.mod||Date.now()},t,{h:{Prefer:'resolution=merge-duplicates'}})},
+ take(r){let x;try{x=JSON.parse(r.json)}catch(e){}if(!x||!Array.isArray(x.log)||!Array.isArray(x.sessions))return false;data=clean(x);data.mod=+r.mod||Date.now();try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}return true},
+ async sync(){if(!this.on||!this.sess())return;try{const r=await this.remote(),mine=+data.mod||0;if(r&&+r.mod>mine){if(this.take(r)){tab='week';render();say('Synced from your account.')}}else if(!r||+r.mod<mine)await this.push()}catch(e){}},
+ queue(){if(!this.on||!this.sess())return;clearTimeout(this.q);this.q=setTimeout(()=>this.push().catch(()=>{}),2500)},
+ async out(){try{localStorage.removeItem(SKEY)}catch(e){}},
+ async remove(){const t=await this.token();await this.req('/rest/v1/rpc/delete_account',{},t);await this.out()}};
+window.ACC=ACC;
+{const _s=save;save=function(){data.mod=Date.now();_s();ACC.queue()}}
+addEventListener('load',()=>setTimeout(()=>ACC.sync(),600));
 function setup(){
  const p=data.profile||{};
  const logo=document.getElementById('logo').outerHTML.replace('id="logo"','class="glogo"');
  const step=(title,sub,body)=>`<section class="step" hidden><h2 tabindex="-1">${title}</h2><p class="soft">${sub}</p>${body}</section>`;
- const g=gate(`<div class="gtop">${logo}<div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span class="soft" id="gcount"></span></div>`
- +step('Create your profile','Saved with your app data. This is not an online account.',`${input('gname','Name','text',data.name,'maxlength="24" autocomplete="given-name"')}${input('gmail','Email','email',p.email,'autocomplete="email"')}`)
+ const needAcct=ACC.on&&!ACC.sess(),dots='<i></i>'.repeat(needAcct?5:4);let mode='new';
+ const acctStep=needAcct?step('Create your account','Your training is saved to it, so a new phone keeps everything.',`${window.SS_APPLE?'<button type="button" id="gapple" class="apple">Continue with Apple</button><p class="soft" style="text-align:center;margin:8px 0">or use email</p>':''}${input('gaemail','Email','email','','autocomplete="email"')}${input('gapw','Password, at least 8 characters','password','','autocomplete="new-password" minlength="8"')}<button type="button" class="quiet" id="gmode" style="width:100%">I already have an account</button>`):'';
+ const g=gate(`<div class="gtop">${logo}<div class="dots" aria-hidden="true">${dots}</div><span class="soft" id="gcount"></span></div>`
+ +acctStep+step('Create your profile',needAcct||ACC.sess()?'Saved to your account.':'Saved with your app data on this device.',`${input('gname','Name','text',data.name,'maxlength="24" autocomplete="given-name"')}${input('gmail','Email','email',p.email,'autocomplete="email"')}`)
  +step('About you','You need to be 16 or over.',`<label class="f">Gender<select id="ggender"><option>Prefer not to say</option><option>Female</option><option>Male</option><option>Another gender</option></select></label><p class="glabel">Birthday</p><div class="wheels" id="wdob"></div>`)
  +step('Your measurements','',`<div class="mhead"><p class="glabel">Weight</p><div class="row small" id="uw"><button type="button" data-u="kg">kg</button><button type="button" data-u="lb">lb</button></div></div><div class="wheels" id="wkg"></div><div class="mhead"><p class="glabel">Height</p><div class="row small" id="uh"><button type="button" data-u="cm">cm</button><button type="button" data-u="ft">ft and in</button></div></div><div class="wheels" id="wcm"></div>`)
  +step('Choose your plan','Setstride gives estimates, not medical advice.',`<label class="plan"><input type="radio" name="plan" value="Basic" checked><span><strong>Basic</strong><em>Free</em><small>Everything in the app today.</small></span></label><label class="plan"><input type="radio" name="plan" value="Plus"><span><strong>Plus</strong><em>€4.99 a month or €29.99 a year</em><small>Plans, weekly report, graphs, targets, meals and recap card templates. Free preview while testing. No charge. Under 18? Ask a parent or guardian first.</small></span></label>`)
- +`<p class="err" role="alert"></p><div class="gnav"><button type="button" id="gback">Back</button><button class="primary" id="gnext">Next</button></div><button type="button" class="quiet" id="glater" style="width:100%">Not now</button>`);
+ +`<p class="err" role="alert"></p><div class="gnav"><button type="button" id="gback">Back</button><button class="primary" id="gnext">Next</button></div>${ACC.on?'':'<button type="button" class="quiet" id="glater" style="width:100%">Not now</button>'}`);
  g.querySelector('form>.err:last-child')?.remove();
 
  const $=i=>g.querySelector('#'+i),now=new Date(),dob=(p.dob||'2000-01-01').split('-').map(Number),units={w:'kg',h:'cm',...data.units};
@@ -607,7 +634,7 @@ function setup(){
  drawW();drawH();
  $('uw').onclick=e=>{const u=e.target.dataset.u;if(!u||u===units.w)return;kg=readW();units.w=u;drawW()};
  $('uh').onclick=e=>{const u=e.target.dataset.u;if(!u||u===units.h)return;cm=readH();units.h=u;drawH()};
- g.querySelector('#glater').onclick=()=>{data.profile=data.profile||{skipped:true};data.setup=data.setup||{};save();close(g)};
+ if(g.querySelector('#glater'))g.querySelector('#glater').onclick=()=>{data.profile=data.profile||{skipped:true};data.setup=data.setup||{};save();close(g)};
  g.querySelector('form').onsubmit=async ev=>{ev.preventDefault();ev.stopPropagation();const v=i=>g.querySelector('#'+i).value.trim(),fail=t=>g.querySelector('.err').textContent=t;
   const y=gy(),m=gm(),d=gd(),born=new Date(y,m-1,d),t=new Date(),age=t.getFullYear()-y-(t.getMonth()<m-1||(t.getMonth()===m-1&&t.getDate()<d)?1:0),weight=readW(),tall=readH();
   if(!v('gname'))return fail('Enter your name.');
@@ -618,12 +645,20 @@ function setup(){
   if(!(tall>=90&&tall<=260))return fail('Check your height.');
   data.name=v('gname');data.body=weight;data.height=tall;data.units={...units};data.profile={email:v('gmail'),gender:v('ggender'),dob:`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`,plan:'Basic',wantsPlus:g.querySelector('[name=plan]:checked').value==='Plus'};delete data.lock;data.setup=data.setup||{};save();close(g);say('Setup complete.')};
  const finish=g.querySelector('form').onsubmit,steps=[...g.querySelectorAll('.step')];let at=0;
- function show(n){at=n;steps.forEach((x,k)=>x.hidden=k!==n);g.querySelectorAll('.dots i').forEach((x,k)=>x.className=k<=n?'on':'');$('gcount').textContent=`Step ${n+1} of 4`;$('gback').hidden=!n;$('gnext').style.gridColumn=n?'':'1 / -1';$('gnext').textContent=n===3?'Finish':'Next';g.querySelector('.err').textContent='';steps[n].querySelectorAll('.wheel').forEach(w=>w.sync());g.scrollTop=0}
+ function show(n){at=n;steps.forEach((x,k)=>x.hidden=k!==n);g.querySelectorAll('.dots i').forEach((x,k)=>x.className=k<=n?'on':'');$('gcount').textContent=`Step ${n+1} of ${steps.length}`;$('gback').hidden=!n;$('gnext').style.gridColumn=n?'':'1 / -1';$('gnext').textContent=n===steps.length-1?'Finish':n===0&&needAcct?(mode==='new'?'Create account':'Log in'):'Next';g.querySelector('.err').textContent='';steps[n].querySelectorAll('.wheel').forEach(w=>w.sync());g.scrollTop=0}
+ const off=needAcct?1:0;
  function check(){const v=i=>$(i).value.trim();
-  if(at===0){if(!v('gname'))return'Enter your name.';if(!/^\S+@\S+\.\S+$/.test(v('gmail')))return'Enter a valid email address.';}
-  if(at===1){const y=gy(),m=gm(),d=gd(),t=new Date();if(new Date(y,m-1,d).getDate()!==d)return'That date does not exist. Check the day and month.';if(t.getFullYear()-y-(t.getMonth()<m-1||(t.getMonth()===m-1&&t.getDate()<d)?1:0)<16)return'You need to be 16 or over to use Setstride.'}
+  if(needAcct&&at===0){if(!/^\S+@\S+\.\S+$/.test(v('gaemail')))return'Enter a valid email address.';if($('gapw').value.length<8)return'Use a password of at least 8 characters.'}
+  if(at===off){if(!v('gname'))return'Enter your name.';if(!/^\S+@\S+\.\S+$/.test(v('gmail')))return'Enter a valid email address.';}
+  if(at===off+1){const y=gy(),m=gm(),d=gd(),t=new Date();if(new Date(y,m-1,d).getDate()!==d)return'That date does not exist. Check the day and month.';if(t.getFullYear()-y-(t.getMonth()<m-1||(t.getMonth()===m-1&&t.getDate()<d)?1:0)<16)return'You need to be 16 or over to use Setstride.'}
   return''}
- g.querySelector('form').onsubmit=ev=>{if(at===3)return finish(ev);ev.preventDefault();ev.stopPropagation();const t=check();if(t)g.querySelector('.err').textContent=t;else show(at+1)};
+ const err=t=>g.querySelector('.err').textContent=t;
+ async function entered(){const r=await ACC.remote().catch(()=>null);if(r&&ACC.take(r)){close(g);say('Welcome back.');return true}if(!$('gmail').value)$('gmail').value=ACC.sess().email;return false}
+ g.querySelector('form').onsubmit=async ev=>{if(at===steps.length-1)return finish(ev);ev.preventDefault();ev.stopPropagation();const t=check();if(t)return err(t);
+  if(needAcct&&at===0){const nx=$('gnext');nx.disabled=true;err('');try{const e=$('gaemail').value.trim(),p=$('gapw').value;if(mode==='new')await ACC.signup(e,p);else await ACC.login(e,p);if(await entered())return}catch(x){err(x.message);nx.disabled=false;return}nx.disabled=false}
+  show(at+1)};
+ if($('gmode'))$('gmode').onclick=()=>{mode=mode==='new'?'old':'new';$('gmode').textContent=mode==='new'?'I already have an account':'Create a new account';$('gapw').autocomplete=mode==='new'?'new-password':'current-password';show(0)};
+ if($('gapple'))$('gapple').onclick=async()=>{err('');try{const a=await window.SS_APPLE();await ACC.apple(a.token,a.nonce);if(await entered())return;if(a.name&&!$('gname').value)$('gname').value=a.name;show(1)}catch(x){if(!/cancel/i.test(x.message||''))err(x.message||'Apple sign in did not finish.')}};
  $('gback').onclick=()=>show(at-1);
  if(p.gender)$('ggender').value=p.gender;if(p.wantsPlus)g.querySelector('[name=plan][value=Plus]').checked=true;
  show(0);
@@ -631,12 +666,20 @@ function setup(){
 const before=views.privacy;
 views.privacy=()=>before()+`<div class="card"><h2>Your setup details</h2><p>Name, email, gender, birthday, weight, height, units and plan interest are saved with your app data on this device, and in your backup if you make one.</p><button data-a="redo">Change setup details</button></div>`;
 document.addEventListener('click',e=>{if(e.target.closest('[data-a=redo]'))setup()});
+{const pv=views.privacy;views.privacy=()=>{let h=pv();if(!ACC.on)return h;const a=ACC.sess();h=h.replace('They are stored in this browser and are not sent to us by the app.','They are stored on this device. With an account they are also saved to it, so they can sync to a new phone. Your password is never stored in the app.');h=h.replace('Removes your data from this browser. This cannot be undone.','Removes your data from this phone. Your account stays until you delete it above. This cannot be undone.');
+ const card=a?`<div class="card"><h2>Your account</h2><p>Signed in as <b>${esc(a.email||'Apple account')}</b>. Your training is saved to it automatically.</p><button data-a="acsync">Sync now</button><button data-a="acout">Log out</button><button data-a="acdel">Delete account and data</button></div>`:`<div class="card"><h2>Your account</h2><p class="soft">You are not signed in. Create an account to keep your training safe and move it to a new phone.</p><button class="primary" data-a="acnew">Create account or log in</button></div>`;
+ return h.replace('<div class="card"><h2>Your setup details','<div class="card" id="acct-card" hidden></div><div class="card"><h2>Your setup details').replace('<div class="card" id="acct-card" hidden></div>',card)}}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b||!ACC.on)return;const a=b.dataset.a;
+ if(a==='acnew')setup();
+ if(a==='acsync'){b.disabled=true;try{await ACC.push();say('Saved to your account.')}catch(x){say('Could not sync. '+x.message)}b.disabled=false}
+ if(a==='acout'){await ACC.out();render();say('Logged out. Your data stays on this phone.')}
+ if(a==='acdel'){if(b.textContent!=='Tap again to delete your account'){b.textContent='Tap again to delete your account';return}b.disabled=true;try{await ACC.remove();try{localStorage.removeItem(KEY)}catch(x){}data=fresh();tab='week';render();say('Your account and data were deleted.');setup()}catch(x){say('Could not delete the account. '+x.message);b.disabled=false}}});
 if(window.views&&views.clubs){const clubs=views.clubs,young=()=>{const d=data.profile&&data.profile.dob;if(!d)return false;const t=new Date();t.setFullYear(t.getFullYear()-18);return new Date(d+'T00:00')>t};
  views.clubs=(...a)=>young()?'<div class="card" style="margin-top:46px"><h2>Community is 18+</h2><p>Teams and run clubs open when you turn 18. Everything else works as normal.</p></div>':clubs(...a)}
 if(data.lock){delete data.lock;save()}if(!data.profile)setup();
 })();
 </script>
-<style>.pchart{width:100%;height:auto;display:block}img[alt='Your weekly recap card']{max-width:320px;margin-inline:auto}.pchart text{font:11px Inter,system-ui,sans-serif;fill:#64635f}</style>
+<style>.apple{background:#000!important;color:#fff!important;border-color:#000!important;width:100%}.pchart{width:100%;height:auto;display:block}img[alt='Your weekly recap card']{max-width:320px;margin-inline:auto}.pchart text{font:11px Inter,system-ui,sans-serif;fill:#64635f}</style>
 <script>
 (()=>{
 let pane='plan',buying=false,bill='year';
